@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "detectedAt": "2026-12-01T19:59:29.531Z",
+  "sourceFiles": [
+    "designgate.config.json",
+    "index.html",
+    "styles.css"
+  ],
+  "designTokens": [
+    "--bg",
+    "--card",
+    "--faint",
+    "--font",
+    "--font-mono",
+    "--gap",
+    "--ink-400",
+    "--ink-600",
+    "--ink-900",
+    "--line",
+    "--line-strong",
+    "--muted",
+    "--outline",
+    "--pad",
+    "--paper",
+    "--r-lg",
+    "--r-md",
+    "--r-pill",
+    "--r-xl",
+    "--sand-0",
+    "--sand-1",
+    "--sand-2",
+    "--soft",
+    "--solid",
+    "--surface",
+    "--text",
+    "--white"
+  ],
+  "reusableComponents": [],
+  "guidance": "Reuse the listed design tokens and reusable components before creating replacements. Preserve their naming, visual language, and accessibility behavior unless the requested change requires an explicit migration."
+}

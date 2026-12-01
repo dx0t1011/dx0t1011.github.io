@@ -1,0 +1,32 @@
+name: DesignGate quality gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium and DesignGate
+        run: npx playwright install --with-deps chromium && npm exec --yes designgate@latest -- init . --agent generic
+      - name: Render target (optional)
+        env:
+          DESIGNGATE_TARGET: ${{ vars.DESIGNGATE_TARGET }}
+        run: if [ -n "$DESIGNGATE_TARGET" ]; then npm exec --yes designgate@latest -- render "$DESIGNGATE_TARGET"; fi
+      - name: Verify UI rules
+        run: npm exec --yes designgate@latest -- verify .
+      - name: Upload DesignGate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: designgate-report
+          path: .designgate/

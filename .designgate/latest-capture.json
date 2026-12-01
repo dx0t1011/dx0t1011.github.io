@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0.0",
+  "target": "http://127.0.0.1:8921",
+  "renderedAt": "2026-12-01T20:04:35.060Z",
+  "engine": "playwright-chromium",
+  "captures": [
+    {
+      "breakpoint": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "path": ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/mobile.png",
+      "bytes": 799865,
+      "immersive": {
+        "canvasCount": 0,
+        "webgl": false,
+        "lcpMs": null,
+        "longTasks": 0,
+        "canvasPixels": 0,
+        "supported3dDependency": false,
+        "interactionChanged": true,
+        "interactionDeltaBytes": 6843,
+        "evidenceFiles": [
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/mobile-interaction-before.png",
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/mobile-interaction-after.png"
+        ]
+      }
+    },
+    {
+      "breakpoint": "tablet",
+      "viewport": {
+        "width": 834,
+        "height": 1112
+      },
+      "path": ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/tablet.png",
+      "bytes": 1184243,
+      "immersive": {
+        "canvasCount": 0,
+        "webgl": false,
+        "lcpMs": null,
+        "longTasks": 0,
+        "canvasPixels": 0,
+        "supported3dDependency": false,
+        "interactionChanged": true,
+        "interactionDeltaBytes": 833,
+        "evidenceFiles": [
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/tablet-interaction-before.png",
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/tablet-interaction-after.png"
+        ]
+      }
+    },
+    {
+      "breakpoint": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "path": ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/desktop.png",
+      "bytes": 1523635,
+      "immersive": {
+        "canvasCount": 0,
+        "webgl": false,
+        "lcpMs": null,
+        "longTasks": 0,
+        "canvasPixels": 0,
+        "supported3dDependency": false,
+        "interactionChanged": true,
+        "interactionDeltaBytes": 9430,
+        "evidenceFiles": [
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/desktop-interaction-before.png",
+          ".designgate/captures/2026-12-01T20-04-31-435Z-127-0-0-1-8921/desktop-interaction-after.png"
+        ]
+      }
+    }
+  ]
+}

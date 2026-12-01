@@ -1,0 +1,14 @@
+{
+  "threshold": {
+    "overall": 3.5,
+    "perDimensionFloor": 2
+  },
+  "maxIterations": 5,
+  "preset": "base",
+  "tierA": {},
+  "tierB": {
+    "gradingModel": "auto",
+    "provider": "anthropic",
+    "useProjectContext": true
+  }
+}

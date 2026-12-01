@@ -1,0 +1,83 @@
+@layer base {
+  html { scroll-behavior: smooth; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  body {
+    min-block-size: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 var(--step-0)/1.62 var(--font-body);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.006em;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* бумага: зерно поверх всей страницы */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 240px 240px;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: clamp(2.15rem, 1.1rem + 5.6vw, var(--step-6)); line-height: 0.98; }
+  h2 { font-size: clamp(var(--step-3), 1rem + 3.4vw, var(--step-5)); }
+  h3 { font-size: var(--step-2); letter-spacing: -0.02em; line-height: 1.1; }
+
+  h1 em, h2 em { font-style: italic; color: var(--accent); }
+
+  p { text-wrap: pretty; max-inline-size: 68ch; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88em;
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: var(--surface-sunken);
+    color: var(--ink-soft);
+  }
+
+  ::selection { background: color-mix(in oklab, var(--accent) 26%, transparent); }
+}
+
+@layer layout {
+  .shell {
+    position: relative;
+    width: min(1180px, 100% - 2 * var(--pad));
+    margin-inline: auto;
+    padding-block-end: 2rem;
+  }
+
+  main { display: grid; gap: clamp(1.5rem, 4vw, 3rem); }
+
+  section { scroll-margin-block-start: 4rem; }
+}
+
+@layer utilities {
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
