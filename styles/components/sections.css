@@ -1,120 +1,105 @@
 @layer components {
-  /* услуги */
-  .services {
-    display: grid;
-    gap: clamp(1.25rem, 3vw, 2.25rem);
-    padding-block: clamp(1.5rem, 4vw, 3rem);
-    border-block-end: 1px solid var(--line);
-  }
 
-  .services h2 { max-inline-size: 18ch; }
+  /* технический стек */
+  .stack { padding-block: clamp(1.5rem, 3.5vw, 2.5rem); border-block-end: 1px solid var(--line); }
 
-  .service-grid {
+  .stack__grid {
     display: grid;
     gap: clamp(1rem, 2vw, 1.75rem);
     grid-template-columns: 1fr;
   }
 
-  @media (min-width: 46rem) { .service-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 68rem) { .service-grid { grid-template-columns: repeat(4, 1fr); } }
+  @media (min-width: 40rem) { .stack__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 68rem) { .stack__grid { grid-template-columns: repeat(4, 1fr); } }
 
-  .service { display: grid; gap: 0.55rem; align-content: start; }
-
-  .service p { color: var(--text-muted); font-size: var(--step-0); }
-
-  .service__icon {
+  .stack__grid > div {
     display: grid;
-    place-items: center;
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: 11px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    margin-block-end: 0.15rem;
-    color: var(--accent);
-  }
-
-  .service__icon svg { inline-size: 20px; block-size: 20px; }
-
-  /* проекты */
-  .projects { display: grid; gap: clamp(1.25rem, 3vw, 2rem); padding-block: clamp(1rem, 3vw, 2rem); }
-
-  .projects__head { display: grid; gap: 0.5rem; }
-
-  .cards { display: grid; gap: var(--gap); grid-template-columns: 1fr; }
-
-  @media (min-width: 48rem) { .cards { grid-template-columns: repeat(2, 1fr); } }
-
-  .card {
-    container-type: inline-size;
-    display: grid;
+    gap: 0.4rem;
     align-content: start;
-    gap: 0.7rem;
-    padding: clamp(1.15rem, 2.4vw, 1.9rem);
-    border-radius: var(--r-lg);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    transition: transform var(--dur-standard) var(--ease-expressive),
-                border-color var(--dur-standard) var(--ease-neutral),
-                box-shadow var(--dur-standard) var(--ease-neutral);
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--line);
   }
 
-  .card:where(:hover) {
-    transform: translateY(-3px);
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
-    box-shadow: 0 18px 40px -28px rgb(20 18 16 / 45%);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card { transition: border-color 1ms; }
-    .card:where(:hover) { transform: none; }
-  }
-
-  .card__meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    font-size: var(--step--1);
-    color: var(--text-muted);
-  }
-
-  .num {
-    font-family: var(--font-display);
-    font-size: var(--step-1);
-    color: var(--accent);
-    line-height: 1;
-  }
-
-  .tag {
-    padding: 0.22rem 0.6rem;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--line);
-    font-size: var(--step--1);
-  }
-
-  /* кейс: проблема → что сделал → результат */
-  .case {
-    display: grid;
-    gap: 0.55rem;
-    margin-block: 0.2rem;
-  }
-
-  .case dt {
-    font-size: var(--step--1);
+  .stack__grid dt {
+    font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--text-muted);
   }
 
-  .case dd {
-    margin: 0 0 0.35rem;
+  .stack__grid dd {
+    margin: 0;
     font-size: var(--step-0);
     color: var(--ink-soft);
-    max-inline-size: 62ch;
   }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  /* проекты — записи в столбец, как лента */
+  .projects { padding-block: clamp(1.5rem, 3.5vw, 2.5rem); }
+
+  .rows { display: grid; }
+
+  .row {
+    display: grid;
+    gap: 0.5rem clamp(1rem, 2.5vw, 2rem);
+    grid-template-columns: 1fr;
+    padding-block: clamp(1.1rem, 2.4vw, 1.75rem);
+    border-block-start: 1px solid var(--line);
+    transition: border-color var(--dur-standard) var(--ease-neutral);
+  }
+
+  .row:where(:hover) { border-color: color-mix(in oklab, var(--accent) 55%, var(--line)); }
+
+  @media (min-width: 56rem) {
+    .row {
+      grid-template-columns: 9rem minmax(0, 1fr) 13rem;
+      align-items: start;
+    }
+  }
+
+  .row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.75rem;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 56rem) {
+    .row__meta { flex-direction: column; align-items: flex-start; }
+  }
+
+  .row__kind {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    color: var(--accent-strong);
+  }
+
+  .row__body { display: grid; gap: 0.5rem; }
+
+  .row__body p { color: var(--text-muted); max-inline-size: 62ch; }
+
+  .row__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    font-size: var(--step-0);
+    font-weight: 500;
+  }
+
+  .row__links a {
+    color: var(--ink);
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-size: 100% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: color var(--dur-micro) var(--ease-neutral);
+  }
+
+  .row__links a:where(:hover, :focus-visible) { color: var(--accent-strong); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; align-content: start; }
 
   .chips li {
     padding: 0.22rem 0.6rem;
@@ -124,164 +109,13 @@
     font-size: var(--step--1);
   }
 
-  .card__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.1rem;
-    font-size: var(--step-0);
-    font-weight: 500;
-  }
-
-  .card__links a {
-    background-image: linear-gradient(var(--accent), var(--accent));
-    background-size: 100% 1px;
-    background-position: 0 100%;
-    background-repeat: no-repeat;
-    transition: color var(--dur-micro) var(--ease-neutral), background-size var(--dur-standard) var(--ease-expressive);
-  }
-
-  .card__links a:where(:hover, :focus-visible) { color: var(--accent-strong); }
-
-  /* о себе */
-  .about {
-    display: grid;
-    gap: clamp(1rem, 2.5vw, 1.75rem);
-    padding-block: clamp(1.5rem, 3.5vw, 2.5rem);
-    border-block-end: 1px solid var(--line);
-  }
-
-  .about__grid {
-    display: grid;
-    gap: clamp(1.25rem, 3vw, 2.5rem);
-    grid-template-columns: 1fr;
-  }
-
-  .about__text { display: grid; gap: 0.8rem; color: var(--text-muted); }
-
-  @media (min-width: 60rem) {
-    .about__grid { grid-template-columns: 1.35fr 1fr; align-items: start; }
-  }
-
-  .facts {
-    display: grid;
-    gap: 0.75rem;
-    align-content: start;
-    padding-inline-start: 0;
-  }
-
-  .facts li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding-block: 0.6rem;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .facts b {
-    font-family: var(--font-display);
-    font-size: var(--step-2);
-    font-weight: 600;
-    color: var(--accent);
-    line-height: 1;
-  }
-
-  .facts span { font-size: var(--step-0); color: var(--text-muted); }
-
-  .skills {
-    display: grid;
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    overflow: hidden;
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 48rem) { .skills { grid-template-columns: repeat(2, 1fr); } }
-
-  .skills li {
-    display: grid;
-    gap: 0.3rem;
-    padding: 0.9rem 1.1rem;
-    background: var(--surface);
-    font-size: var(--step-0);
-    color: var(--ink-soft);
-  }
-
-  .skills span {
-    font-size: var(--step--1);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-  }
-
-  /* вопросы */
-  .faq {
-    display: grid;
-    gap: clamp(1rem, 2.5vw, 1.6rem);
-    padding-block: clamp(1.5rem, 3.5vw, 2.5rem);
-  }
-
-  .faq__list { display: grid; gap: 0.5rem; }
-
-  .faq details {
-    border-block-start: 1px solid var(--line);
-    padding-block: 0.9rem;
-  }
-
-  .faq summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    cursor: pointer;
-    font-family: var(--font-display);
-    font-size: var(--step-2);
-    letter-spacing: -0.02em;
-    list-style: none;
-    min-block-size: 44px;
-  }
-
-  .faq summary::-webkit-details-marker { display: none; }
-
-  .faq summary::after {
-    content: "+";
-    flex: 0 0 auto;
-    font-family: var(--font-body);
-    font-size: var(--step-1);
-    color: var(--accent);
-    transition: transform var(--dur-standard) var(--ease-expressive);
-  }
-
-  .faq details[open] summary::after { transform: rotate(45deg); }
-
-  .faq details::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition: block-size var(--dur-standard) var(--ease-expressive), content-visibility var(--dur-standard);
-    transition-behavior: allow-discrete;
-  }
-
-  .faq details[open]::details-content { block-size: auto; }
-
-  .faq details p {
-    color: var(--text-muted);
-    padding-block: 0.6rem 0.2rem;
-    max-inline-size: 62ch;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .faq summary::after,
-    .faq details::details-content { transition: none; }
-  }
-
-  /* финальный блок */
+  /* контакты */
   .cta-panel {
     display: grid;
     justify-items: center;
     text-align: center;
     gap: 0.9rem;
+    margin-block: clamp(1rem, 3vw, 2rem);
     padding: clamp(2.25rem, 6vw, 4.5rem) clamp(1rem, 5vw, 4rem);
     border-radius: var(--r-xl);
     background: var(--ink);
@@ -290,7 +124,7 @@
 
   .cta-panel .eyebrow { color: var(--on-ink-muted); }
   .cta-panel h2 { color: var(--on-ink); }
-  .cta-panel p { color: var(--on-ink-muted); max-inline-size: 38ch; }
+  .cta-panel p { color: var(--on-ink-muted); max-inline-size: 42ch; }
 
   .cta-panel .btn--solid { background: var(--on-ink); color: var(--ink); }
   .cta-panel .btn--solid:where(:hover, :focus-visible) { background: var(--surface); }
@@ -327,20 +161,15 @@
 
   footer a:where(:hover, :focus-visible) { color: var(--text); background-size: 100% 1px; }
 
-  /* ═══ Движение: вход героя и появление секций на прокрутке ═══ */
+  /* ═══ Движение ═══ */
   @media (prefers-reduced-motion: no-preference) {
-    .hero > * {
+    .profile > * {
       animation: enter-up var(--dur-entrance) var(--ease-expressive) both;
     }
-    .hero > :nth-child(1) { animation-delay: 60ms; }
-    .hero > :nth-child(2) { animation-delay: 130ms; }
-    .hero > :nth-child(3) { animation-delay: 200ms; }
-    .hero > :nth-child(4) { animation-delay: 280ms; }
-    .hero > :nth-child(5) { animation-delay: 350ms; }
+    .profile > :nth-child(1) { animation-delay: 60ms; }
+    .profile > :nth-child(2) { animation-delay: 140ms; }
 
-    .hero__portrait img {
-      animation: portrait-in 900ms var(--ease-expressive) both;
-    }
+    .profile__aside img { animation: portrait-in 900ms var(--ease-expressive) both; }
   }
 
   @keyframes enter-up {
@@ -368,30 +197,13 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* на узких экранах плашка уходит под аватар */
   @media (max-width: 40rem) {
-    .hero__portrait {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.6rem;
-    }
-
-    .hero__portrait img { inline-size: 92px; block-size: 92px; }
-
-    .badge {
-      position: static;
-      background: var(--surface-sunken);
-      border-color: transparent;
-      box-shadow: none;
-    }
-
     .top__right { gap: 1rem; }
   }
 }
 
 /* печать и любой не-экранный вывод: без скрытых анимацией блоков */
 @media print {
-  .reveal, .hero > * { animation: none !important; opacity: 1 !important; transform: none !important; }
-  .progress, .strip { display: none; }
+  .reveal, .profile > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .progress { display: none; }
 }

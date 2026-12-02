@@ -16,13 +16,12 @@
 ### Движение (CSS, без библиотек)
 
 1. Прогресс-бар по прокрутке — `animation-timeline: scroll(root block)`.
-2. Появление секций — `animation-timeline: view()`, диапазон `entry 4% → entry 62%`.
-3. Последовательный вход героя — стаггер 60–350 мс.
+2. Появление блоков — `animation-timeline: view()`, диапазон `entry 4% → entry 62%`.
+3. Вход карточки профиля — стаггер 60/140 мс.
 4. Масштабирование портрета при входе.
-5. Бегущая строка стека — `translateX` 34 с, пауза при наведении.
-6. Подчёркивание ссылок протяжкой `background-size`.
-7. Блик-протяжка по кнопкам при наведении.
-8. Раскрытие FAQ — `::details-content` + `interpolate-size`, поворот плюса.
+5. Подчёркивание ссылок протяжкой `background-size`.
+6. Блик-протяжка по кнопкам при наведении.
+7. Подъём круглых иконок Telegram/GitHub при наведении.
 
 Физика: только `transform`/`opacity`, `cubic-bezier(0.2, 0.8, 0.2, 1)`, микро 160 мс / стандарт 280 мс / вход 700 мс, полный отказ под `prefers-reduced-motion: reduce`, отдельный фолбэк для печати.
 
@@ -38,18 +37,20 @@
 
 DesignGate Tier A: **passed, 100/100** (`npx designgate check http://127.0.0.1:8921 --project .`), скриншоты mobile/tablet/desktop сохранены в `.designgate/captures`.
 
-## Структура
+## Структура страницы
+
+Карточка профиля (фото, имя, роль, стек строкой, два абзаца, факты) → технический стек по категориям → проекты записями в столбец → контакты.
 
 ```
-index.html                  разметка и все тексты
-styles/tokens.css           шрифты, сброс, палитра и токены
-styles/base.css             базовая типографика и каркас
-styles/components/ui.css    панели, кнопки, первый экран, бегущая строка
-styles/components/sections.css  услуги, проекты, о себе, FAQ, финал, подвал
-assets/fonts/               Playfair Display и Inter (woff2, latin + cyrillic)
-assets/avatar.jpg           фото для первого экрана
-assets/resume.pdf           резюме
-assets/og.jpg               превью ссылки 1200×630
+index.html                      разметка и все тексты
+styles/tokens.css               шрифты, сброс, палитра и токены
+styles/base.css                 базовая типографика и каркас
+styles/components/ui.css        панель, кнопки, карточка профиля
+styles/components/sections.css  стек, проекты, контакты, подвал, движение
+assets/fonts/                   Playfair Display и Inter (woff2, latin + cyrillic)
+assets/avatar.jpg               фото в карточке профиля
+assets/resume.pdf               резюме
+assets/og.jpg                   превью ссылки 1200×630
 ```
 
 ## Локальный просмотр
@@ -68,7 +69,7 @@ git add -A && git commit -m "..." && git push
 
 ## Что менять
 
-- **Тексты** — `index.html`, классы `card`, `case`, `chips`, `service`.
+- **Тексты** — `index.html`, классы `row`, `chips`, `stack__grid`.
 - **Проект на PyPI и ссылки** — в карточках `#projects`.
 - **Резюме** — пересобери PDF и положи в `assets/resume.pdf`.
 - **Превью для мессенджеров** — пересними шапку 1200×630 и замени `assets/og.jpg`.
