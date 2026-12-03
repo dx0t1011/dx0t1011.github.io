@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
   "target": "http://127.0.0.1:8921",
-  "timestamp": "2026-12-02T23:32:47.832Z",
+  "timestamp": "2026-12-03T12:41:38.326Z",
   "score": 100,
   "passed": true,
   "ruleSet": "designgate-modern-ui",
@@ -10,7 +10,7 @@
   "capture": {
     "schemaVersion": "1.0.0",
     "target": "http://127.0.0.1:8921",
-    "renderedAt": "2026-12-02T23:32:47.800Z",
+    "renderedAt": "2026-12-03T12:41:38.284Z",
     "engine": "playwright-chromium",
     "captures": [
       {
@@ -19,8 +19,8 @@
           "width": 390,
           "height": 844
         },
-        "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile.png",
-        "bytes": 693227,
+        "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile.png",
+        "bytes": 617388,
         "immersive": {
           "canvasCount": 0,
           "webgl": false,
@@ -29,10 +29,10 @@
           "canvasPixels": 0,
           "supported3dDependency": false,
           "interactionChanged": true,
-          "interactionDeltaBytes": 8583,
+          "interactionDeltaBytes": 10988,
           "evidenceFiles": [
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile-interaction-before.png",
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile-interaction-after.png"
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile-interaction-before.png",
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile-interaction-after.png"
           ]
         }
       },
@@ -42,8 +42,8 @@
           "width": 834,
           "height": 1112
         },
-        "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet.png",
-        "bytes": 1027738,
+        "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet.png",
+        "bytes": 975303,
         "immersive": {
           "canvasCount": 0,
           "webgl": false,
@@ -52,10 +52,10 @@
           "canvasPixels": 0,
           "supported3dDependency": false,
           "interactionChanged": true,
-          "interactionDeltaBytes": 5529,
+          "interactionDeltaBytes": 6741,
           "evidenceFiles": [
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet-interaction-before.png",
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet-interaction-after.png"
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet-interaction-before.png",
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet-interaction-after.png"
           ]
         }
       },
@@ -65,8 +65,8 @@
           "width": 1440,
           "height": 1000
         },
-        "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop.png",
-        "bytes": 1199309,
+        "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop.png",
+        "bytes": 1161505,
         "immersive": {
           "canvasCount": 0,
           "webgl": false,
@@ -75,10 +75,10 @@
           "canvasPixels": 0,
           "supported3dDependency": false,
           "interactionChanged": true,
-          "interactionDeltaBytes": 4397,
+          "interactionDeltaBytes": 12021,
           "evidenceFiles": [
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop-interaction-before.png",
-            ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop-interaction-after.png"
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop-interaction-before.png",
+            ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop-interaction-after.png"
           ]
         }
       }
@@ -94,10 +94,16 @@
       "payloadHash": "sha256:19a323018876c5b4ed023884321366437c5354683474dc04003bcb7cd780db88",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -115,10 +121,16 @@
       "payloadHash": "sha256:41a80a8f3e7f994211f32497b0e27c29104820036cf318c7057816df105a7297",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -136,10 +148,16 @@
       "payloadHash": "sha256:c21f651c2c4263df500c727ffc860453319305c43b32585d34de08bc7d18c4b1",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -157,10 +175,16 @@
       "payloadHash": "sha256:9ce3b2bb0a2214440253fa1cbd92f86dea08d1c87e57b4d8ece02f5330fdd108",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -178,10 +202,16 @@
       "payloadHash": "sha256:8ceacb8aa4c67325dcfb3e16548692cc8526ff3f4a02b4fc7898303fafc6cdd9",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -199,10 +229,16 @@
       "payloadHash": "sha256:1a5f0796e7dfc75d418e7530c766735876a1202064575456d154170b12f3df5b",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -220,10 +256,16 @@
       "payloadHash": "sha256:1b6dc3cf3b744d261cdfdc46147fb521a8a7d073eaeb9ed494680a117f177b2a",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -241,10 +283,16 @@
       "payloadHash": "sha256:dcf81b6b141a2db21f10f320dd1eab3fae48755311ce0415fe4fc75c4e5afe82",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -262,10 +310,16 @@
       "payloadHash": "sha256:90bb8b3be63c97faa29bc8ef6a0601ed5a38bf324b7950455b8e86d4c17ebdcc",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -283,10 +337,16 @@
       "payloadHash": "sha256:c320bd738dd5488ca47daff19d2036a0842a59fa9f799a8afdeda72bf54bb040",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -304,10 +364,16 @@
       "payloadHash": "sha256:57612c7cd7dfd6f4643b7dcdfd0e21dacdc0f3f623d0fc1ee857d416d905ad4f",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -325,10 +391,16 @@
       "payloadHash": "sha256:534c5b6ad333270111b6eeb366af89bd44031e8bec2dfbe92e2fbe6b49e6519b",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -346,10 +418,16 @@
       "payloadHash": "sha256:9dbbde836dd6fd280b4c1e5b4b753f8b473be7873bd479e3abb156fd65a85f58",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"
@@ -367,10 +445,16 @@
       "payloadHash": "sha256:e4b0dea7fa7e66d65ecb1e41a81e5bac90181ce0c48e40a058ff831734260375",
       "payloadHashValid": true,
       "changedFiles": [
+        ".designgate/latest-capture.json",
+        ".designgate/report.json",
         "assets/og.jpg",
         "index.html"
       ],
       "classifiedChanges": {
+        "config-docs": [
+          ".designgate/latest-capture.json",
+          ".designgate/report.json"
+        ],
         "other": [
           "assets/og.jpg",
           "index.html"

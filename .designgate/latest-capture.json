@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "target": "http://127.0.0.1:8921",
-  "renderedAt": "2026-12-02T23:32:47.800Z",
+  "renderedAt": "2026-12-03T12:41:38.284Z",
   "engine": "playwright-chromium",
   "captures": [
     {
@@ -10,8 +10,8 @@
         "width": 390,
         "height": 844
       },
-      "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile.png",
-      "bytes": 693227,
+      "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile.png",
+      "bytes": 617388,
       "immersive": {
         "canvasCount": 0,
         "webgl": false,
@@ -20,10 +20,10 @@
         "canvasPixels": 0,
         "supported3dDependency": false,
         "interactionChanged": true,
-        "interactionDeltaBytes": 8583,
+        "interactionDeltaBytes": 10988,
         "evidenceFiles": [
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile-interaction-before.png",
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/mobile-interaction-after.png"
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile-interaction-before.png",
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/mobile-interaction-after.png"
         ]
       }
     },
@@ -33,8 +33,8 @@
         "width": 834,
         "height": 1112
       },
-      "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet.png",
-      "bytes": 1027738,
+      "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet.png",
+      "bytes": 975303,
       "immersive": {
         "canvasCount": 0,
         "webgl": false,
@@ -43,10 +43,10 @@
         "canvasPixels": 0,
         "supported3dDependency": false,
         "interactionChanged": true,
-        "interactionDeltaBytes": 5529,
+        "interactionDeltaBytes": 6741,
         "evidenceFiles": [
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet-interaction-before.png",
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/tablet-interaction-after.png"
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet-interaction-before.png",
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/tablet-interaction-after.png"
         ]
       }
     },
@@ -56,8 +56,8 @@
         "width": 1440,
         "height": 1000
       },
-      "path": ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop.png",
-      "bytes": 1199309,
+      "path": ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop.png",
+      "bytes": 1161505,
       "immersive": {
         "canvasCount": 0,
         "webgl": false,
@@ -66,10 +66,10 @@
         "canvasPixels": 0,
         "supported3dDependency": false,
         "interactionChanged": true,
-        "interactionDeltaBytes": 4397,
+        "interactionDeltaBytes": 12021,
         "evidenceFiles": [
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop-interaction-before.png",
-          ".designgate/captures/2026-12-02T23-32-43-979Z-127-0-0-1-8921/desktop-interaction-after.png"
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop-interaction-before.png",
+          ".designgate/captures/2026-12-03T12-41-34-418Z-127-0-0-1-8921/desktop-interaction-after.png"
         ]
       }
     }
