@@ -106,6 +106,21 @@
 
   [role="tabpanel"][hidden] { display: none; }
 
+  .daylink {
+    display: grid;
+    gap: .2rem;
+    margin-bottom: 1rem;
+    padding: .9rem 1.1rem;
+    background: var(--ink);
+    color: #f7f4ee;
+    border-radius: var(--radius);
+    text-decoration: none;
+  }
+  .daylink strong { font-size: .98rem; font-weight: 600; }
+  .daylink span { font-size: .84rem; color: #cbc4b8; }
+  .daylink:hover strong { color: #ffd9c9; }
+
+
   .panel-head {
     margin: 0 0 1rem;
     font-family: var(--serif);
@@ -246,6 +261,11 @@
       <span>обновлено 04.12.2026</span>
     </div>
   </header>
+
+    <a class="daylink" href="day/">
+      <strong>План на каждый день →</strong>
+      <span>2 часа в день: задачи, перенос несделанного, прогресс и серия</span>
+    </a>
 
   <div class="tabs" role="tablist" aria-label="Разделы">
     <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true">План</button>

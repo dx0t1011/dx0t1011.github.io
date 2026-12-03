@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>План на день — SQL, 1С, данные</title>
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --surface: #fffdf9;
+    --ink: #141210;
+    --soft: #2c2823;
+    --muted: #6b665e;
+    --accent: #b8431c;
+    --accent-soft: #e85d2f;
+    --line: rgb(20 18 16 / 14%);
+    --ok: #2f7d52;
+    --ok-bg: #e7f2ea;
+    --radius: 18px;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem 4rem;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* ── шапка ── */
+  header { display: grid; gap: .75rem; margin-bottom: 1.25rem; }
+
+  .topline {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 1rem + 2vw, 2rem);
+    letter-spacing: -.02em;
+    line-height: 1.1;
+  }
+
+  .date { font-size: .85rem; color: var(--muted); }
+
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: .8rem;
+    color: var(--muted);
+  }
+
+  .streak b { color: var(--accent); font-weight: 600; }
+
+  /* ── прогресс ── */
+  .progress-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .ring {
+    --p: 0;
+    position: relative;
+    flex: 0 0 auto;
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: conic-gradient(var(--accent-soft) calc(var(--p) * 1%), #e8e2d6 0);
+    display: grid;
+    place-items: center;
+  }
+
+  .ring::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .ring span {
+    position: relative;
+    z-index: 1;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .progress-text { display: grid; gap: .15rem; }
+  .progress-text strong { font-size: 1rem; font-weight: 600; }
+  .progress-text span { font-size: .85rem; color: var(--muted); }
+
+  .budget {
+    margin-left: auto;
+    display: grid;
+    gap: .2rem;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+
+  .budget select {
+    font: inherit;
+    font-size: .82rem;
+    padding: .25rem .4rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  @media (max-width: 430px) {
+    .budget {
+      width: 100%;
+      margin-left: 0;
+      grid-auto-flow: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  /* ── список ── */
+  h2 {
+    margin: 1.5rem 0 .6rem;
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+
+  ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+
+  .task {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: .7rem;
+    padding: .85rem .95rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    transition: border-color .16s, background-color .16s, opacity .2s;
+  }
+
+  .task:hover { border-color: #d3ccbe; }
+
+  .task input {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    margin-top: .15rem;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid #bfb7a8;
+    border-radius: 7px;
+    background: #fff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color .16s, border-color .16s;
+  }
+
+  .task input:hover { border-color: var(--accent-soft); }
+
+  .task input:checked {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+
+  .task input:checked::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  .task input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .task-body { display: grid; gap: .2rem; min-width: 0; }
+
+  .task-title {
+    font-size: .95rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .55rem;
+    font-size: .76rem;
+    color: var(--muted);
+  }
+
+  .kind {
+    padding: .1rem .45rem;
+    border-radius: 999px;
+    background: #efe9dd;
+    color: var(--soft);
+    font-size: .72rem;
+  }
+
+  .kind--practice { background: #e7eef2; color: #2b5566; }
+  .kind--video { background: #f2e9e7; color: #7a3b2b; }
+  .kind--course { background: #eae7f2; color: #4a3f66; }
+
+  .rolled {
+    color: var(--accent);
+    font-size: .72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+  }
+
+  .task a { color: var(--ink); text-decoration: none; border-bottom: 1px solid #cfc7b8; }
+  .task a:hover { border-color: var(--accent); color: var(--accent); }
+
+  .task-actions { display: flex; gap: .25rem; }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #9a958c;
+    font: inherit;
+    font-size: .8rem;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color .16s, color .16s;
+  }
+
+  .icon-btn:hover { background: #f0ece3; color: var(--ink); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .task.is-done { opacity: .55; }
+  .task.is-done .task-title { text-decoration: line-through; text-decoration-color: #b9b3a8; }
+
+  /* ── добавление ── */
+  form.add {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: .4rem;
+    margin-top: 1rem;
+  }
+
+  form.add input[type="text"] {
+    font: inherit;
+    font-size: .92rem;
+    padding: .6rem .8rem;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    min-width: 0;
+  }
+
+  form.add input[type="number"] {
+    font: inherit;
+    font-size: .92rem;
+    width: 4.2rem;
+    padding: .6rem .5rem;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  form.add button {
+    font: inherit;
+    font-size: .88rem;
+    padding: .6rem 1rem;
+    border-radius: 12px;
+    border: 0;
+    background: var(--ink);
+    color: #f7f4ee;
+    cursor: pointer;
+  }
+
+  form.add button:hover { background: var(--soft); }
+
+  /* ── итоги дня ── */
+  .day-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .84rem;
+    color: var(--muted);
+  }
+
+  .day-footer button {
+    font: inherit;
+    font-size: .82rem;
+    padding: .4rem .8rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--soft);
+    cursor: pointer;
+  }
+
+  .day-footer button:hover { border-color: var(--accent-soft); color: var(--accent); }
+
+  .empty {
+    padding: 1.2rem;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    font-size: .9rem;
+  }
+
+  .next {
+    margin-top: .6rem;
+    padding: .7rem .9rem;
+    border-radius: 12px;
+    background: #f2ede2;
+    font-size: .82rem;
+    color: var(--muted);
+  }
+
+  nav.links { margin-top: 1.5rem; font-size: .85rem; }
+  nav.links a { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="topline">
+      <h1>План на день</h1>
+      <span class="streak" id="streak">серия: <b>0</b></span>
+    </div>
+    <div class="date" id="today-label"></div>
+  </header>
+
+  <section class="progress-card" aria-label="Прогресс дня">
+    <div class="ring" id="ring"><span id="ring-text">0%</span></div>
+    <div class="progress-text">
+      <strong id="progress-title">0 из 2 часов</strong>
+      <span id="progress-sub">осталось 0 задач</span>
+    </div>
+    <label class="budget">
+      Бюджет
+      <select id="budget">
+        <option value="60">1 час</option>
+        <option value="90">1,5 часа</option>
+        <option value="120" selected>2 часа</option>
+        <option value="150">2,5 часа</option>
+      </select>
+    </label>
+  </section>
+
+  <h2 id="left-title">Сегодня</h2>
+  <ul class="tasks" id="list"></ul>
+
+  <form class="add" id="add-form">
+    <input type="text" id="add-title" placeholder="Своя задача…" aria-label="Название своей задачи">
+    <input type="number" id="add-min" min="5" max="180" step="5" value="30" aria-label="Минуты">
+    <button type="submit">Добавить</button>
+  </form>
+
+  <div class="next" id="next-preview"></div>
+
+  <h2>Сделано сегодня</h2>
+  <ul class="tasks" id="done-list"></ul>
+
+  <div class="day-footer">
+    <button type="button" id="close-day">Закрыть день</button>
+    <button type="button" id="reset">Сбросить всё</button>
+    <span id="footer-info"></span>
+  </div>
+
+  <nav class="links">
+    <a href="../">← весь маршрут и материалы</a>
+  </nav>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORE = "study-plan-v1";
+
+  // ── программа: очередь задач по маршруту ────────────────────
+  const CURRICULUM = [
+    { title: "SQLBolt: уроки 1–3", kind: "урок", min: 25, link: "https://sqlbolt.com/" },
+    { title: "SQLBolt: уроки 4–6", kind: "урок", min: 25, link: "https://sqlbolt.com/" },
+    { title: "SQLBolt: уроки 7–10", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
+    { title: "SQLBolt: уроки 11–14", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
+    { title: "SQLBolt: уроки 15–18", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
+    { title: "Mode: SQL basics", kind: "теория", min: 25, link: "https://mode.com/sql-tutorial/" },
+    { title: "PG Exercises: Simple SQL", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "PG Exercises: Joins and subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "Learn Git Branching: основы", kind: "практика", min: 20, link: "https://learngitbranching.js.org/?locale=ru_RU" },
+    { title: "Learn Git Branching: ветки и rebase", kind: "практика", min: 25, link: "https://learngitbranching.js.org/?locale=ru_RU" },
+    { title: "Pro Git: глава 2 «Основы Git»", kind: "теория", min: 30, link: "https://git-scm.com/book/ru/v2" },
+    { title: "Claude Platform 101: уроки 1–6", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
+    { title: "Claude Platform 101: уроки 7–13", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
+    { title: "Mode: агрегаты и GROUP BY", kind: "теория", min: 25, link: "https://mode.com/sql-tutorial/" },
+    { title: "PG Exercises: Aggregation", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "PG Exercises: Subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "Hussein Nasser: индексы и EXPLAIN", kind: "видео", min: 25, link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
+    { title: "PG Exercises: Window functions", kind: "практика", min: 45, link: "https://pgexercises.com/" },
+    { title: "SQLZoo: JOIN и агрегаты", kind: "практика", min: 30, link: "https://sqlzoo.net/" },
+    { title: "1C:Enterprise First Step — модуль 1", kind: "курс", min: 30, link: "https://1c-dn.com/learning/" },
+    { title: "1C:Enterprise First Step — модуль 2", kind: "курс", min: 30, link: "https://1c-dn.com/learning/" },
+    { title: "ExcelIsFun: сводные таблицы", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "ExcelIsFun: Power Query", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "Data Science for Beginners: уроки 1–4", kind: "курс", min: 35, link: "https://github.com/microsoft/Data-Science-For-Beginners" },
+    { title: "Data Science for Beginners: уроки 5–8", kind: "курс", min: 35, link: "https://github.com/microsoft/Data-Science-For-Beginners" },
+    { title: "OneScript: установка и первый скрипт", kind: "практика", min: 30, link: "https://github.com/1Script/OneScript" },
+    { title: "OneScript: 3 скрипта на языке 1С", kind: "практика", min: 40, link: "https://github.com/1Script/OneScript" },
+    { title: "Habr: «1С-разработчик с нуля», этап 1", kind: "теория", min: 25, link: "https://habr.com/ru/articles/881246/" },
+    { title: "DataLemur: 5 задач уровня интервью", kind: "практика", min: 35, link: "https://datalemur.com/sql-tutorial" },
+    { title: "Google ML Crash Course: модули 1–3", kind: "курс", min: 35, link: "https://developers.google.com/machine-learning/crash-course" }
+  ];
+
+  // ── состояние ──────────────────────────────────────────────
+  function todayKey() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      if (!raw) return initFresh();
+      const s = JSON.parse(raw);
+      if (!s || s.version !== 1) return initFresh();
+      return s;
+    } catch (e) {
+      return initFresh();
+    }
+  }
+
+  function initFresh() {
+    const s = {
+      version: 1,
+      date: todayKey(),
+      budget: 120,
+      tasks: CURRICULUM.map((t, i) => ({
+        id: "c" + i,
+        title: t.title,
+        kind: t.kind,
+        min: t.min,
+        link: t.link,
+        status: "queued",
+        rolled: false
+      })),
+      doneToday: 0,
+      streak: 0,
+      lastClosed: null
+    };
+    fill(s);
+    save(s);
+    return s;
+  }
+
+  function save(s) {
+    try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {}
+  }
+
+  function minutesToday(s) {
+    return s.tasks.filter(t => t.status === "today").reduce((a, t) => a + t.min, 0);
+  }
+
+  // бюджет — цель, а не жёсткий потолок: добавляем задачу, если она влезает
+  // в бюджет с допуском 20 минут, иначе день рвётся на середине
+  const FILL_TOLERANCE = 20;
+
+  function fill(s) {
+    let total = minutesToday(s);
+    for (const t of s.tasks) {
+      if (t.status !== "queued") continue;
+      if (total > 0 && total + t.min > s.budget + FILL_TOLERANCE) continue;
+      t.status = "today";
+      total += t.min;
+      if (total >= s.budget) break;
+    }
+  }
+
+  // перенос: невыполненное остаётся в начале, хвост сдвигается
+  function rollover(s) {
+    const key = todayKey();
+    if (s.date === key) return false;
+    s.tasks.forEach(t => {
+      if (t.status === "done") t.status = "archived";
+      if (t.status === "today") t.rolled = true;
+    });
+    s.date = key;
+    s.doneToday = 0;
+    fill(s);
+    save(s);
+    return true;
+  }
+
+  // ── рендер ─────────────────────────────────────────────────
+  const el = id => document.getElementById(id);
+  const list = el("list");
+  const doneList = el("done-list");
+
+  const dateFmt = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+
+  function kindClass(kind) {
+    if (kind === "практика") return "kind kind--practice";
+    if (kind === "видео") return "kind kind--video";
+    if (kind === "курс") return "kind kind--course";
+    return "kind";
+  }
+
+  function taskNode(t, s) {
+    const li = document.createElement("li");
+    li.className = "task" + (t.status === "done" ? " is-done" : "");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = t.status === "done";
+    cb.id = "task-" + t.id;
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        t.status = "done";
+        t.rolled = false;
+        s.doneToday += 1;
+      } else {
+        t.status = "today";
+        s.doneToday = Math.max(0, s.doneToday - 1);
+      }
+      save(s);
+      render(s);
+    });
+
+    const body = document.createElement("div");
+    body.className = "task-body";
+
+    const label = document.createElement("label");
+    label.className = "task-title";
+    label.htmlFor = cb.id;
+    label.textContent = t.title;
+
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
+
+    const kind = document.createElement("span");
+    kind.className = kindClass(t.kind);
+    kind.textContent = t.kind;
+    meta.appendChild(kind);
+
+    const minutes = document.createElement("span");
+    minutes.textContent = t.min + " мин";
+    meta.appendChild(minutes);
+
+    if (t.rolled && t.status !== "done") {
+      const rolled = document.createElement("span");
+      rolled.className = "rolled";
+      rolled.textContent = "перенесено";
+      meta.appendChild(rolled);
+    }
+
+    if (t.link) {
+      const link = document.createElement("a");
+      link.href = t.link;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "открыть";
+      meta.appendChild(link);
+    }
+
+    body.appendChild(label);
+    body.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    if (t.status !== "done") {
+      const skip = document.createElement("button");
+      skip.type = "button";
+      skip.className = "icon-btn";
+      skip.title = "В конец очереди";
+      skip.setAttribute("aria-label", "Отложить задачу «" + t.title + "» в конец очереди");
+      skip.textContent = "↓";
+      skip.addEventListener("click", () => {
+        t.status = "queued";
+        t.rolled = false;
+        s.tasks = s.tasks.filter(x => x !== t).concat([t]);
+        fill(s);
+        save(s);
+        render(s);
+      });
+      actions.appendChild(skip);
+    }
+
+    li.appendChild(cb);
+    li.appendChild(body);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function render(s) {
+    document.documentElement.style.setProperty("--p", 0);
+
+    el("today-label").textContent = dateFmt.format(new Date());
+    el("streak").innerHTML = "серия: <b>" + s.streak + "</b>";
+
+    const todayTasks = s.tasks.filter(t => t.status === "today");
+    const doneTasks = s.tasks.filter(t => t.status === "done");
+
+    list.innerHTML = "";
+    doneList.innerHTML = "";
+
+    if (todayTasks.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "На сегодня всё сделано. Так держать.";
+      list.appendChild(empty);
+    } else {
+      todayTasks.forEach(t => list.appendChild(taskNode(t, s)));
+    }
+
+    if (doneTasks.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "Пока ничего не отмечено.";
+      doneList.appendChild(empty);
+    } else {
+      doneTasks.forEach(t => doneList.appendChild(taskNode(t, s)));
+    }
+
+    el("left-title").textContent = todayTasks.length
+      ? "Сегодня — " + todayTasks.length + " задач"
+      : "Сегодня";
+
+    const planned = minutesToday(s);
+    const doneMin = doneTasks.reduce((a, t) => a + t.min, 0);
+    const shown = Math.min(planned, s.budget);
+    const pct = shown ? Math.round((doneMin / s.budget) * 100) : 0;
+
+    el("ring").style.setProperty("--p", Math.min(100, pct));
+    el("ring-text").textContent = Math.min(100, pct) + "%";
+
+    const hours = n => (n / 60).toFixed(1).replace(".0", "").replace(".", ",");
+    el("progress-title").textContent = hours(doneMin) + " из " + hours(s.budget) + " ч";
+    el("progress-sub").textContent = todayTasks.length
+      ? "осталось " + todayTasks.length + " задач · запланировано " + hours(planned) + " ч"
+      : "день закрыт";
+
+    el("budget").value = String(s.budget);
+
+    // предпросмотр следующего дня
+    const queued = s.tasks.filter(t => t.status === "queued");
+    const nextPreview = el("next-preview");
+    if (queued.length === 0) {
+      nextPreview.textContent = "Очередь пуста — вся программа в текущем дне и в сделанном.";
+    } else {
+      let sum = 0;
+      const picked = [];
+      for (const t of queued) {
+        if (sum >= s.budget) break;
+        picked.push(t);
+        sum += t.min;
+      }
+      nextPreview.textContent = "Если завтра ничего не делать, вперёд встанет: " +
+        picked.map(t => t.title).join(" · ");
+    }
+
+    const totalLeft = s.tasks.filter(t => t.status !== "done").length;
+    el("footer-info").textContent = totalLeft + " задач осталось во всей программе";
+  }
+
+  // ── действия ───────────────────────────────────────────────
+  el("budget").addEventListener("change", e => {
+    const s = state;
+    s.budget = Number(e.target.value);
+    fill(s);
+    save(s);
+    render(s);
+  });
+
+  el("add-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = el("add-title").value.trim();
+    const min = Math.max(5, Math.min(180, Number(el("add-min").value) || 30));
+    if (!title) return;
+    const s = state;
+    const hasRoom = minutesToday(s) < s.budget;
+    s.tasks.unshift({
+      id: "u" + Date.now(),
+      title: title,
+      kind: "своё",
+      min: min,
+      link: "",
+      status: hasRoom ? "today" : "queued",
+      rolled: false
+    });
+    el("add-title").value = "";
+    save(s);
+    render(s);
+  });
+
+  el("close-day").addEventListener("click", () => {
+    const s = state;
+    const planned = minutesToday(s);
+    const doneMin = s.tasks.filter(t => t.status === "done").reduce((a, t) => a + t.min, 0);
+    const doneAll = planned === 0;
+    if (doneAll) s.streak += 1;
+    else s.streak = 0;
+    s.lastClosed = todayKey();
+    s.tasks.forEach(t => {
+      if (t.status === "done") t.status = "archived";
+      if (t.status === "today") t.status = "queued";
+    });
+    s.tasks.forEach(t => { t.rolled = false; });
+    s.doneToday = 0;
+    fill(s);
+    save(s);
+    render(s);
+  });
+
+  el("reset").addEventListener("click", () => {
+    if (!confirm("Сбросить прогресс и вернуть программу в начало?")) return;
+    localStorage.removeItem(STORE);
+    state = initFresh();
+    render(state);
+  });
+
+  // ── старт ──────────────────────────────────────────────────
+  let state = load();
+  rollover(state);
+  save(state);
+  render(state);
+
+  // переход через полночь, если вкладка открыта
+  setInterval(() => {
+    if (rollover(state)) render(state);
+  }, 60_000);
+})();
+</script>
+
+</body>
+</html>
