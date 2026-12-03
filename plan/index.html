@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршрут обучения — SQL, 1С, данные</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --surface: #fffdf9;
+    --ink: #141210;
+    --soft: #2c2823;
+    --muted: #6b665e;
+    --accent: #b8431c;
+    --accent-soft: #e85d2f;
+    --line: rgb(20 18 16 / 14%);
+    --r: 14px;
+    --radius: 18px;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  header { margin-bottom: 1.75rem; }
+
+  h1 {
+    margin: 0 0 .4rem;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.8rem, 1rem + 2.6vw, 2.8rem);
+    letter-spacing: -.02em;
+    line-height: 1.05;
+  }
+
+  .lead { margin: 0; color: var(--muted); max-width: 62ch; }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    margin-top: 1rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line);
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .stats b { color: var(--accent); font-weight: 600; }
+
+  /* вкладки */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding: .35rem;
+    margin-bottom: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: .9rem;
+    color: var(--muted);
+    padding: .5rem .95rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color .16s, color .16s;
+  }
+
+  .tab:hover { color: var(--ink); background: #f0ece3; }
+  .tab[aria-selected="true"] { background: var(--ink); color: #f7f4ee; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* поиск */
+  .search {
+    width: 100%;
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .search::placeholder { color: #9a958c; }
+  .search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  [role="tabpanel"][hidden] { display: none; }
+
+  .panel-head {
+    margin: 0 0 1rem;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    letter-spacing: -.01em;
+  }
+
+  /* карточки */
+  .grid { display: grid; gap: .8rem; grid-template-columns: 1fr; }
+  @media (min-width: 46rem) { .grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .card {
+    display: grid;
+    gap: .45rem;
+    align-content: start;
+    padding: 1.1rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .card--wide { grid-column: 1 / -1; }
+
+  .card h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    letter-spacing: -.01em;
+  }
+
+  .card p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+  .card a {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--accent-soft);
+    align-self: start;
+    justify-self: start;
+    font-size: .9rem;
+    word-break: break-word;
+  }
+
+  .card a:hover { color: var(--accent); border-color: var(--accent); }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem .5rem;
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--accent);
+  }
+
+  .meta span + span::before { content: "· "; color: #b9b3a8; }
+
+  .tagline {
+    display: inline-flex;
+    align-items: center;
+    padding: .12rem .5rem;
+    border-radius: 999px;
+    background: #efe9dd;
+    color: var(--soft);
+    font-size: .72rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* план */
+  ol.plan { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+
+  ol.plan > li {
+    position: relative;
+    padding: 1rem 1.2rem 1rem 1.3rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    border-left: 3px solid var(--accent-soft);
+  }
+
+  ol.plan h3 { margin: 0 0 .35rem; font-size: 1rem; }
+  ol.plan p { margin: 0 0 .3rem; color: var(--muted); font-size: .93rem; }
+  ol.plan .result { font-size: .88rem; color: var(--soft); }
+  ol.plan .result b { color: var(--accent); font-weight: 600; }
+
+  /* правила */
+  ul.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+  ul.rules li {
+    padding: .8rem 1rem .8rem 2.2rem;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    font-size: .93rem;
+  }
+  ul.rules li::before {
+    content: "—";
+    position: absolute;
+    left: 1rem;
+    color: var(--accent);
+  }
+
+  .empty {
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+  }
+
+  footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .82rem;
+    color: var(--muted);
+  }
+
+  @media print {
+    .tabs, .search { display: none; }
+    [role="tabpanel"][hidden] { display: block; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Маршрут обучения</h1>
+    <p class="lead">
+      SQL, базы данных, 1С, данные и общее программирование. Цель — стажировка в Фармасофт
+      и рост до самостоятельного аналитика данных. Все материалы бесплатные.
+    </p>
+    <div class="stats">
+      <span><b>6</b> тем</span>
+      <span><b>24</b> материала</span>
+      <span><b>5</b> уровней плана</span>
+      <span>обновлено 04.12.2026</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Разделы">
+    <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true">План</button>
+    <button class="tab" role="tab" id="tab-courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">Курсы</button>
+    <button class="tab" role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="false" tabindex="-1">SQL</button>
+    <button class="tab" role="tab" id="tab-1c" aria-controls="panel-1c" aria-selected="false" tabindex="-1">1С</button>
+    <button class="tab" role="tab" id="tab-youtube" aria-controls="panel-youtube" aria-selected="false" tabindex="-1">Ютуб</button>
+    <button class="tab" role="tab" id="tab-practice" aria-controls="panel-practice" aria-selected="false" tabindex="-1">Практика</button>
+    <button class="tab" role="tab" id="tab-rules" aria-controls="panel-rules" aria-selected="false" tabindex="-1">Правила</button>
+  </div>
+
+  <input class="search" type="search" id="filter" placeholder="Поиск по материалам: sql, 1с, git, excel…" aria-label="Поиск по материалам">
+
+  <main>
+
+    <!-- ПЛАН -->
+    <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
+      <h2 class="panel-head">Порядок прохождения</h2>
+      <ol class="plan">
+        <li>
+          <h3>Неделя 1 — база SQL и Git</h3>
+          <p>SQLBolt целиком (~3 часа), PG Exercises: Simple SQL и Joins (~4 часа), Learn Git Branching (~2 часа), Claude Platform 101 (1,5 часа).</p>
+          <p class="result"><b>Результат:</b> пишешь SELECT и JOIN без подсказок, понимаешь ветки и merge.</p>
+        </li>
+        <li>
+          <h3>Недели 2–3 — запросы посложнее и первый 1С</h3>
+          <p>PG Exercises: агрегаты, подзапросы, оконные функции. Mode SQL Tutorial: advanced. «1C:Enterprise First Step». ExcelIsFun: сводные таблицы и Power Query.</p>
+          <p class="result"><b>Результат:</b> оконные функции на автомате, первый скрипт на языке 1С, отчёт в Excel.</p>
+        </li>
+        <li>
+          <h3>Недели 4–6 — данные системно</h3>
+          <p>Data Science for Beginners (Microsoft, 20 уроков), ML for Beginners выборочно (регрессия, классификация, кластеризация), OneScript: 5–10 скриптов, «1С-разработчик с нуля» этапы 1–2.</p>
+          <p class="result"><b>Результат:</b> понимаешь полный цикл работы с данными, 1С не пугает.</p>
+        </li>
+        <li>
+          <h3>Месяцы 2–3 — инженерия и LLM</h3>
+          <p>Data Engineering Zoomcamp: модули 1–4 (Docker, оркестрация, хранилище, dbt). Claude Academy: «Building with the Claude API». Google ML Crash Course. CS50x — если чувствуешь дыры в фундаменте.</p>
+          <p class="result"><b>Результат:</b> умеешь собрать пайплайн данных, а не только запрос.</p>
+        </li>
+        <li>
+          <h3>Месяцы 4+ — глубина</h3>
+          <p>CMU 15-445 (внутренности СУБД), финальный проект Zoomcamp, CS50x до конца или специализация под выбранную роль.</p>
+          <p class="result"><b>Результат:</b> понимаешь, почему запрос медленный, на уровне движка.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- КУРСЫ -->
+    <section role="tabpanel" id="panel-courses" aria-labelledby="tab-courses" hidden>
+      <h2 class="panel-head">Курсы от вендоров и вузов</h2>
+      <div class="grid">
+
+        <article class="card card--wide">
+          <div class="meta"><span>Anthropic</span><span>9 часов</span><span>английский</span></div>
+          <h3>Claude Academy — Building with the Claude API</h3>
+          <p>67 уроков, 8 квизов: промптинг, tool use, RAG, агенты, MCP, продакшн-паттерны. Начинать с «Claude Platform 101» (13 уроков, 1,5 часа).</p>
+          <a href="https://academy.claude.com/all" target="_blank" rel="noopener">academy.claude.com/all</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Anthropic</span><span>Jupyter</span></div>
+          <h3>Prompt Engineering Interactive Tutorial</h3>
+          <p>Интерактивные упражнения по структуре промпта: роли, XML, префиллинг, защита от галлюцинаций.</p>
+          <a href="https://github.com/anthropics/prompt-eng-interactive-tutorial" target="_blank" rel="noopener">github.com/anthropics/prompt-eng-interactive-tutorial</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Anthropic</span><span>рецепты</span></div>
+          <h3>Claude Cookbooks</h3>
+          <p>Библиотека рабочих примеров с кодом: оценка, RAG, инструменты. Не курс, а справочник.</p>
+          <a href="https://github.com/anthropics/claude-cookbooks" target="_blank" rel="noopener">github.com/anthropics/claude-cookbooks</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>20 уроков</span></div>
+          <h3>Data Science for Beginners</h3>
+          <p>Статистика, вероятность, подготовка данных, визуализация, этика. 10 недель при спокойном темпе.</p>
+          <a href="https://github.com/microsoft/Data-Science-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/Data-Science-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>26 уроков</span></div>
+          <h3>ML for Beginners</h3>
+          <p>Классический ML на scikit-learn: регрессия, классификация, кластеризация, NLP, прогнозирование.</p>
+          <a href="https://github.com/microsoft/ML-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/ML-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>24 урока</span></div>
+          <h3>AI for Beginners</h3>
+          <p>Нейросети, компьютерное зрение, NLP, этика ИИ. Дальше — Generative AI for Beginners и AI Agents for Beginners.</p>
+          <a href="https://github.com/microsoft/AI-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/AI-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Google</span><span>~20 часов</span></div>
+          <h3>Machine Learning Crash Course</h3>
+          <p>12 модулей с интерактивными упражнениями. Практичнее большинства платных курсов.</p>
+          <a href="https://developers.google.com/machine-learning/crash-course" target="_blank" rel="noopener">developers.google.com/machine-learning/crash-course</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Harvard</span><span>100+ часов</span></div>
+          <h3>CS50x 2026</h3>
+          <p>Алгоритмы, структуры данных, C, Python, SQL, веб. С задачами и автопроверкой. Лучший фундамент, но это долго.</p>
+          <a href="https://cs50.harvard.edu/x/" target="_blank" rel="noopener">cs50.harvard.edu/x</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Harvard</span><span>Python</span></div>
+          <h3>CS50P</h3>
+          <p>Только Python, без C. Если база есть, а язык надо подтянуть.</p>
+          <a href="https://cs50.harvard.edu/python/" target="_blank" rel="noopener">cs50.harvard.edu/python</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>DataTalks.Club</span><span>10 недель</span><span>лучшее для данных</span></div>
+          <h3>Data Engineering Zoomcamp 2026</h3>
+          <p>Docker и Terraform, оркестрация, хранилище, dbt, batch на Spark, streaming на Kafka, финальный проект. Бесплатно, с ревью проектов сообществом.</p>
+          <a href="https://datatalks.club/docs/courses/data-engineering-zoomcamp/" target="_blank" rel="noopener">datatalks.club — Zoomcamp</a>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- SQL -->
+    <section role="tabpanel" id="panel-sql" aria-labelledby="tab-sql" hidden>
+      <h2 class="panel-head">SQL и базы данных</h2>
+      <div class="grid">
+
+        <article class="card">
+          <div class="meta"><span>теория</span><span>английский</span></div>
+          <h3>Mode SQL Tutorial</h3>
+          <p>От SELECT до оконных функций на реальных бизнес-данных. Один раздел — один вечер.</p>
+          <a href="https://mode.com/sql-tutorial/" target="_blank" rel="noopener">mode.com/sql-tutorial</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>теория</span><span>PostgreSQL</span></div>
+          <h3>Официальный туториал PostgreSQL</h3>
+          <p>Синтаксис именно Postgres, без переносов с MySQL.</p>
+          <a href="https://www.postgresql.org/docs/current/tutorial.html" target="_blank" rel="noopener">postgresql.org/docs — tutorial</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>практика</span><span>старт</span></div>
+          <h3>SQLBolt</h3>
+          <p>18 интерактивных уроков прямо в браузере. Лучшая точка входа.</p>
+          <a href="https://sqlbolt.com/" target="_blank" rel="noopener">sqlbolt.com</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>практика</span><span>ядро</span></div>
+          <h3>PG Exercises</h3>
+          <p>Задачи именно на PostgreSQL, с разбором решений. Главный тренажёр.</p>
+          <a href="https://pgexercises.com/" target="_blank" rel="noopener">pgexercises.com</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>практика</span><span>объём</span></div>
+          <h3>SQLZoo</h3>
+          <p>Много задач на JOIN и агрегаты. Хорошо после PG Exercises.</p>
+          <a href="https://sqlzoo.net/" target="_blank" rel="noopener">sqlzoo.net</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>практика</span><span>интервью</span></div>
+          <h3>DataLemur</h3>
+          <p>Задачи уровня собеседований в аналитику. Бесплатная часть закрывает базу.</p>
+          <a href="https://datalemur.com/sql-tutorial" target="_blank" rel="noopener">datalemur.com/sql-tutorial</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>чеклист</span></div>
+          <h3>Что закрыть по вакансии «Аналитик баз данных»</h3>
+          <p>
+            JOIN всех видов и self-join · GROUP BY/HAVING · подзапросы и EXISTS · CTE и рекурсивные CTE ·
+            оконные функции (ROW_NUMBER, RANK, LAG/LEAD, SUM OVER) · EXPLAIN ANALYZE и индексы ·
+            Postgres-специфика: RETURNING, ON CONFLICT, jsonb, работа с датами и таймзонами.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 1С -->
+    <section role="tabpanel" id="panel-1c" aria-labelledby="tab-1c" hidden>
+      <h2 class="panel-head">1С:Предприятие</h2>
+      <div class="grid">
+
+        <article class="card">
+          <div class="meta"><span>официально</span><span>бесплатно</span></div>
+          <h3>1C:Enterprise Learning Center</h3>
+          <p>«First Step» для новичков и «Development Basics» для младших разработчиков: объекты платформы, архитектура, реальные сценарии.</p>
+          <a href="https://1c-dn.com/learning/" target="_blank" rel="noopener">1c-dn.com/learning</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>русский</span><span>роадмап</span></div>
+          <h3>«1С-разработчик с нуля» на Habr</h3>
+          <p>Программа только из бесплатных курсов, обновлена в феврале 2026. Автор — практикующий разработчик.</p>
+          <a href="https://habr.com/ru/articles/881246/" target="_blank" rel="noopener">habr.com/ru/articles/881246</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>проба</span><span>7 дней</span></div>
+          <h3>Тест-драйв профессии 1С-программист</h3>
+          <p>12 видеоуроков и 3 практики: установка, справочники, документы. Быстро понять, нравится ли вообще.</p>
+          <a href="https://learn.rarus.ru/courses/19776/" target="_blank" rel="noopener">learn.rarus.ru/courses/19776</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>практика</span><span>без лицензии</span><span>важное</span></div>
+          <h3>OneScript — язык 1С без платформы</h3>
+          <p>Независимая реализация виртуальной машины 1С: платформа не нужна, работает на macOS и Linux. Позволяет писать код на языке 1С каждый день, а не раз в жизни в конфигураторе.</p>
+          <a href="https://github.com/1Script/OneScript" target="_blank" rel="noopener">github.com/1Script/OneScript</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>минимум</span></div>
+          <h3>Что понимать перед стартом</h3>
+          <p>
+            Чем отличаются платформа, конфигурация и база данных · конфигуратор · справочники, документы,
+            регистры накопления и сведений · отчёты на СКД · как читается код (Процедура, Функция, Если, Запрос.Текст) ·
+            что такое ссылка и реквизит и почему данные в 1С ссылочные.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ЮТУБ -->
+    <section role="tabpanel" id="panel-youtube" aria-labelledby="tab-youtube" hidden>
+      <h2 class="panel-head">YouTube — только то, где объясняют</h2>
+      <div class="grid">
+
+        <article class="card">
+          <div class="meta"><span>Excel</span><span>глубоко</span></div>
+          <h3>ExcelIsFun (Майк Гирвин)</h3>
+          <p>Самый подробный бесплатный канал по Excel. Начать с курса E-DAB: Power Query, сводные таблицы, дашборды.</p>
+          <a href="https://www.youtube.com/@ExcelIsFun" target="_blank" rel="noopener">youtube.com/@ExcelIsFun</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>PostgreSQL</span><span>инженерно</span></div>
+          <h3>Hussein Nasser</h3>
+          <p>Индексы, EXPLAIN, почему запрос медленный, внутренности Postgres — на уровне работающего инженера, а не «для новичков».</p>
+          <a href="https://www.youtube.com/c/HusseinNasser-software-engineering" target="_blank" rel="noopener">youtube.com/c/HusseinNasser-software-engineering</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>СУБД</span><span>позже</span></div>
+          <h3>CMU Database Group (15-445, Энди Павло)</h3>
+          <p>Как устроена СУБД внутри: страницы, индексы, транзакции, WAL. Не про SQL — не начинать с этого.</p>
+          <a href="https://www.youtube.com/@CMUDatabaseGroup" target="_blank" rel="noopener">youtube.com/@CMUDatabaseGroup</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>фундамент</span><span>лекции</span></div>
+          <h3>CS50 (Harvard)</h3>
+          <p>Лекции того самого CS50x: алгоритмы, память, структуры данных. Смотреть параллельно с задачами.</p>
+          <a href="https://www.youtube.com/@cs50" target="_blank" rel="noopener">youtube.com/@cs50</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Git</span><span>за вечер</span></div>
+          <h3>freeCodeCamp</h3>
+          <p>Полные курсы по Git, SQL и Python одним видео. Удобно, когда нужен сплошной проход, а не серия роликов.</p>
+          <a href="https://www.youtube.com/@freecodecamp" target="_blank" rel="noopener">youtube.com/@freecodecamp</a>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ПРАКТИКА -->
+    <section role="tabpanel" id="panel-practice" aria-labelledby="tab-practice" hidden>
+      <h2 class="panel-head">Где тренироваться руками</h2>
+      <div class="grid">
+
+        <article class="card">
+          <div class="meta"><span>Git</span><span>тренажёр</span></div>
+          <h3>Learn Git Branching</h3>
+          <p>Визуальный тренажёр ветвления. Лучший способ понять merge и rebase на практике.</p>
+          <a href="https://learngitbranching.js.org/?locale=ru_RU" target="_blank" rel="noopener">learngitbranching.js.org</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Python</span><span>с ревью</span></div>
+          <h3>Exercism</h3>
+          <p>Задачи с менторскими ревью кода. Бесплатно, трек Python.</p>
+          <a href="https://exercism.org/tracks/python" target="_blank" rel="noopener">exercism.org/tracks/python</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>алгоритмы</span></div>
+          <h3>NeetCode</h3>
+          <p>Структурированные задачи по темам. Для джуна достаточно 20–30 задач по основам.</p>
+          <a href="https://neetcode.io/" target="_blank" rel="noopener">neetcode.io</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>данные</span><span>датасеты</span></div>
+          <h3>Kaggle Learn</h3>
+          <p>Короткие курсы и настоящие датасеты для практики: pandas, SQL, визуализация.</p>
+          <a href="https://www.kaggle.com/learn" target="_blank" rel="noopener">kaggle.com/learn</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>инженерия данных</span><span>репозиторий</span></div>
+          <h3>Data Engineering Zoomcamp — репозиторий</h3>
+          <p>Весь курс с кодом, заданиями и проектами. Можно идти по модулям и коммитить свои решения.</p>
+          <a href="https://github.com/DataTalksClub/data-engineering-zoomcamp" target="_blank" rel="noopener">github.com/DataTalksClub/data-engineering-zoomcamp</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>1С</span><span>репозиторий</span></div>
+          <h3>OneScript</h3>
+          <p>Ставится локально, запускаешь скрипты на языке 1С. Плюс куча библиотек в той же экосистеме.</p>
+          <a href="https://github.com/1Script/OneScript" target="_blank" rel="noopener">github.com/1Script/OneScript</a>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ПРАВИЛА -->
+    <section role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" hidden>
+      <h2 class="panel-head">Что не смотреть и как проверять себя</h2>
+
+      <div class="grid">
+        <article class="card card--wide">
+          <div class="meta"><span>не смотреть</span></div>
+          <h3>Мимо</h3>
+          <ul class="rules">
+            <li>Подборки «Топ-10 библиотек Python для Data Science» — контент для охватов, знаний нет.</li>
+            <li>«Data Science за 3 месяца с гарантией трудоустройства» — гарантий не бывает.</li>
+            <li>Видео, где автор не пишет код при тебе: только слайды и «в продакшне обычно делают так».</li>
+            <li>Туториалы старше 2023 года: `pd.append`, sklearn без Pipeline — учит плохому.</li>
+          </ul>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>проверка</span></div>
+          <h3>Как понять, что учился, а не смотрел</h3>
+          <ul class="rules">
+            <li>После каждого блока — свой запрос или скрипт с нуля, без копипасты.</li>
+            <li>Раз в неделю — одна страница заметок своими словами: что понял, что осталось непонятным.</li>
+            <li>Каждые две недели — артефакт на показ: запрос, отчёт, скрипт. Хоть другу, хоть в репозиторий.</li>
+            <li>Если не можешь объяснить, зачем нужен индекс — курс просмотрен, а не пройден.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    Маршрут обучения · Хруслов Михаил · обновлено 04.12.2026 · все материалы бесплатные
+  </footer>
+
+</div>
+
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+  const filter = document.getElementById('filter');
+
+  function selectTab(tab, focus = true) {
+    tabs.forEach(t => {
+      const active = t === tab;
+      t.setAttribute('aria-selected', String(active));
+      t.tabIndex = active ? 0 : -1;
+      if (active && focus) t.focus();
+    });
+    panels.forEach(p => {
+      p.hidden = p.id !== tab.getAttribute('aria-controls');
+    });
+    history.replaceState(null, '', '#' + tab.id.replace('tab-', ''));
+    applyFilter();
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', e => {
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      selectTab(tabs[(i + dir + tabs.length) % tabs.length]);
+    });
+  });
+
+  function applyFilter() {
+    const q = filter.value.trim().toLowerCase();
+    const active = panels.find(p => !p.hidden);
+    if (!active) return;
+    const cards = [...active.querySelectorAll('.card, ol.plan > li')];
+    let shown = 0;
+    cards.forEach(card => {
+      const match = !q || card.textContent.toLowerCase().includes(q);
+      card.hidden = !match;
+      if (match) shown++;
+    });
+    let empty = active.querySelector('.empty');
+    if (q && shown === 0) {
+      if (!empty) {
+        empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = 'Ничего не нашлось — попробуй другое слово.';
+        active.appendChild(empty);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+  }
+
+  filter.addEventListener('input', applyFilter);
+
+  const fromHash = location.hash.slice(1);
+  const initial = fromHash ? tabs.find(t => t.id === 'tab-' + fromHash) : null;
+  selectTab(initial || tabs[0], false);
+</script>
+
+</body>
+</html>
