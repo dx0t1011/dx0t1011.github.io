@@ -232,6 +232,14 @@
   .kind--video { background: #f2e9e7; color: #7a3b2b; }
   .kind--course { background: #eae7f2; color: #4a3f66; }
 
+  .video-badge {
+    padding: .1rem .45rem;
+    border-radius: 999px;
+    background: #f6e3dc;
+    color: #8a3b21;
+    font-size: .72rem;
+  }
+
   .rolled {
     color: var(--accent);
     font-size: .72rem;
@@ -456,6 +464,26 @@
     { title: "Google ML Crash Course: модули 1–3", kind: "курс", min: 35, link: "https://developers.google.com/machine-learning/crash-course" }
   ];
 
+  // видео дня: один ролик в день, не обязательно по теме уроков
+  const VIDEOS = [
+    { title: "CS50: лекция 0 — алгоритмы", kind: "видео", min: 25,
+      link: "https://www.youtube.com/@cs50" },
+    { title: "Hussein Nasser: как устроен индекс в Postgres", kind: "видео", min: 25,
+      link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
+    { title: "Hussein Nasser: EXPLAIN ANALYZE на практике", kind: "видео", min: 25,
+      link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
+    { title: "CS50: лекция про SQL", kind: "видео", min: 25,
+      link: "https://www.youtube.com/@cs50" },
+    { title: "freeCodeCamp: Git и GitHub за один час", kind: "видео", min: 30,
+      link: "https://www.youtube.com/@freecodecamp" },
+    { title: "ExcelIsFun: сводные таблицы с нуля", kind: "видео", min: 25,
+      link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "freeCodeCamp: Python — одна глава", kind: "видео", min: 30,
+      link: "https://www.youtube.com/@freecodecamp" },
+    { title: "CMU DB: лекция «Modern SQL» (позже, но полезно)", kind: "видео", min: 30,
+      link: "https://www.youtube.com/@CMUDatabaseGroup" }
+  ];
+
   // ── состояние ──────────────────────────────────────────────
   function todayKey() {
     const d = new Date();
@@ -468,7 +496,8 @@
       const raw = localStorage.getItem(STORE);
       if (!raw) return initFresh();
       const s = JSON.parse(raw);
-      if (!s || s.version !== 1) return initFresh();
+      if (!s || (s.version !== 1 && s.version !== 2)) return initFresh();
+      if (s.version === 1) migrateV2(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -477,18 +506,30 @@
 
   function initFresh() {
     const s = {
-      version: 1,
+      version: 2,
       date: todayKey(),
       budget: 120,
-      tasks: CURRICULUM.map((t, i) => ({
-        id: "c" + i,
-        title: t.title,
-        kind: t.kind,
-        min: t.min,
-        link: t.link,
-        status: "queued",
-        rolled: false
-      })),
+      tasks: [
+        ...CURRICULUM.map((t, i) => ({
+          id: "c" + i,
+          title: t.title,
+          kind: t.kind,
+          min: t.min,
+          link: t.link,
+          status: "queued",
+          rolled: false
+        })),
+        ...VIDEOS.map((t, i) => ({
+          id: "v" + i,
+          title: t.title,
+          kind: t.kind,
+          min: t.min,
+          link: t.link,
+          status: "queued",
+          rolled: false,
+          video: true
+        }))
+      ],
       doneToday: 0,
       streak: 0,
       lastClosed: null
@@ -510,7 +551,37 @@
   // в бюджет с допуском 20 минут, иначе день рвётся на середине
   const FILL_TOLERANCE = 20;
 
+  // каждый день должен получить одно видео
+  function ensureVideo(s) {
+    if (s.tasks.some(t => t.video && t.status === "today")) return;
+    const next = s.tasks.find(t => t.video && t.status === "queued");
+    if (!next) return;
+    next.status = "today";
+    next.rolled = false;
+    // видео ставим после первой задачи, чтобы день начинался с практики
+    const idx = s.tasks.indexOf(next);
+    s.tasks.splice(idx, 1);
+    const firstToday = s.tasks.findIndex(t => t.status === "today");
+    s.tasks.splice(firstToday === -1 ? s.tasks.length : firstToday + 1, 0, next);
+  }
+
+  function migrateV2(s) {
+    s.version = 2;
+    const have = new Set(s.tasks.map(t => t.id));
+    VIDEOS.forEach((t, i) => {
+      if (!have.has("v" + i)) {
+        s.tasks.push({
+          id: "v" + i, title: t.title, kind: t.kind, min: t.min,
+          link: t.link, status: "queued", rolled: false, video: true
+        });
+      }
+    });
+    fill(s);
+    save(s);
+  }
+
   function fill(s) {
+    ensureVideo(s);
     let total = minutesToday(s);
     for (const t of s.tasks) {
       if (t.status !== "queued") continue;
@@ -582,14 +653,23 @@
     const meta = document.createElement("div");
     meta.className = "task-meta";
 
-    const kind = document.createElement("span");
-    kind.className = kindClass(t.kind);
-    kind.textContent = t.kind;
-    meta.appendChild(kind);
+    if (!t.video) {
+      const kind = document.createElement("span");
+      kind.className = kindClass(t.kind);
+      kind.textContent = t.kind;
+      meta.appendChild(kind);
+    }
 
     const minutes = document.createElement("span");
     minutes.textContent = t.min + " мин";
     meta.appendChild(minutes);
+
+    if (t.video) {
+      const badge = document.createElement("span");
+      badge.className = "video-badge";
+      badge.textContent = "видео дня";
+      meta.appendChild(badge);
+    }
 
     if (t.rolled && t.status !== "done") {
       const rolled = document.createElement("span");
@@ -644,6 +724,10 @@
     el("streak").innerHTML = "серия: <b>" + s.streak + "</b>";
 
     const todayTasks = s.tasks.filter(t => t.status === "today");
+    // видео дня — вторым, чтобы день начинался с дела, а не с ролика
+    const vi = todayTasks.findIndex(t => t.video);
+    if (vi > 1) todayTasks.splice(1, 0, todayTasks.splice(vi, 1)[0]);
+
     const doneTasks = s.tasks.filter(t => t.status === "done");
 
     list.innerHTML = "";
