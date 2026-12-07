@@ -437,7 +437,7 @@
     { title: "SQLBolt: уроки 7–10", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
     { title: "SQLBolt: уроки 11–14", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
     { title: "SQLBolt: уроки 15–18", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
-    { title: "Mode: SQL basics", kind: "теория", min: 25, link: "https://mode.com/sql-tutorial/" },
+    { title: "Симулятор SQL (karpov): задачи 1–10", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
     { title: "PG Exercises: Simple SQL", kind: "практика", min: 40, link: "https://pgexercises.com/" },
     { title: "PG Exercises: Joins and subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
     { title: "Learn Git Branching: основы", kind: "практика", min: 20, link: "https://learngitbranching.js.org/?locale=ru_RU" },
@@ -445,7 +445,7 @@
     { title: "Pro Git: глава 2 «Основы Git»", kind: "теория", min: 30, link: "https://git-scm.com/book/ru/v2" },
     { title: "Claude Platform 101: уроки 1–6", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
     { title: "Claude Platform 101: уроки 7–13", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
-    { title: "Mode: агрегаты и GROUP BY", kind: "теория", min: 25, link: "https://mode.com/sql-tutorial/" },
+    { title: "Симулятор SQL (karpov): задачи 11–20", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
     { title: "PG Exercises: Aggregation", kind: "практика", min: 40, link: "https://pgexercises.com/" },
     { title: "PG Exercises: Subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
     { title: "Hussein Nasser: индексы и EXPLAIN", kind: "видео", min: 25, link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
@@ -496,8 +496,9 @@
       const raw = localStorage.getItem(STORE);
       if (!raw) return initFresh();
       const s = JSON.parse(raw);
-      if (!s || (s.version !== 1 && s.version !== 2)) return initFresh();
+      if (!s || (s.version !== 1 && s.version !== 2 && s.version !== 3)) return initFresh();
       if (s.version === 1) migrateV2(s);
+      if (s.version === 2) migrateV3(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -506,7 +507,7 @@
 
   function initFresh() {
     const s = {
-      version: 2,
+      version: 3,
       date: todayKey(),
       budget: 120,
       tasks: [
@@ -576,6 +577,21 @@
         });
       }
     });
+    fill(s);
+    save(s);
+  }
+
+  // v3: Mode переехал на ThoughtSpot (решения показаны сразу) — задачи заменены на Симулятор SQL
+  function migrateV3(s) {
+    const replaced = {
+      c5: { title: "Симулятор SQL (karpov): задачи 1–10", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
+      c13: { title: "Симулятор SQL (karpov): задачи 11–20", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" }
+    };
+    for (const t of s.tasks) {
+      const n = replaced[t.id];
+      if (n) Object.assign(t, n);
+    }
+    s.version = 3;
     fill(s);
     save(s);
   }
