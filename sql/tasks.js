@@ -247,6 +247,330 @@ ORDER BY rx_share DESC`
     }
   ];
 
+  // ── мини-уроки: теория + пример, который выполняется на этой же базе ──
+  // scratch: true — пример выполняется на отдельной временной базе (для DDL,
+  // чтобы CREATE/ALTER/DROP не сломали основную базу с задачами)
+  const lessons = [
+    {
+      n: 1,
+      title: "SELECT, WHERE, ORDER BY",
+      intro: `
+        <p>Данные лежат в таблицах: строки — записи, колонки — поля. <code>SELECT</code> говорит, <b>какие колонки</b> вернуть;
+        <code>WHERE</code> — <b>какие строки</b> оставить; <code>ORDER BY</code> — в каком порядке показать.</p>
+        <p>Колонки можно вычислять на лету и давать им имя через <code>AS</code>: <code>qty * price AS total</code>.
+        Текст пишется в одинарных кавычках, числа — без. Порядок операторов фиксированный, и это важнее, чем кажется:
+        <code>SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY … LIMIT</code>.</p>
+        <p><code>SELECT *</code> удобен, чтобы посмотреть на таблицу, но в отчётах перечисляй колонки явно.</p>
+      `,
+      examples: [
+        {
+          caption: "Выбрать две колонки из таблицы",
+          sql: "SELECT id, name, city FROM pharmacy;",
+          note: "<code>*</code> вернул бы все колонки; перечисление явное — чтобы не тащить лишнее и чтобы запрос не сломался, когда в таблицу добавят поле."
+        },
+        {
+          caption: "Вычисляемая колонка, фильтр и сортировка",
+          sql: `SELECT id, sale_date, qty * price AS total
+FROM sale
+WHERE qty * price > 1000
+ORDER BY total DESC;`,
+          note: "Сортировать можно по alias <code>total</code>: <code>ORDER BY</code> выполняется после <code>SELECT</code>. А в <code>WHERE</code> этот alias не работает — там <code>WHERE</code> считается раньше, поэтому выражение пишут целиком."
+        },
+        {
+          caption: "Фильтр по флагу и по тексту",
+          sql: `SELECT id, name
+FROM drug
+WHERE is_rx = 1;`,
+          note: "Флаг <code>is_rx</code> хранится как 1/0. В PostgreSQL можно было бы написать <code>is_rx = true</code>; в этой базе (SQLite) тоже работает, но 1 — нагляднее."
+        }
+      ]
+    },
+    {
+      n: 2,
+      title: "JOIN — соединение таблиц",
+      intro: `
+        <p>В <code>sale</code> нет ни города, ни названия препарата — только <code>pharmacy_id</code> и <code>drug_id</code>.
+        <code>JOIN</code> приклеивает к строке данные из другой таблицы по ключу: <code>ON p.id = s.pharmacy_id</code>.</p>
+        <p><b><code>INNER JOIN</code></b> оставляет только то, что нашлось в обеих таблицах. <b><code>LEFT JOIN</code></b> оставляет все строки левой таблицы,
+        а если пары нет — подставляет <code>NULL</code>. Поэтому «сколько у аптеки продаж, в том числе ноль» — это <code>LEFT JOIN</code>.</p>
+        <p>Дай таблицам короткие имена (<code>s</code>, <code>p</code>, <code>d</code>) — иначе в запросе с тремя таблицами непонятно, чья колонка.
+        И всегда указывай <code>ON</code> с полными именами: <code>p.id = s.pharmacy_id</code>, а не <code>id = pharmacy_id</code>.</p>
+      `,
+      examples: [
+        {
+          caption: "INNER JOIN: к каждой продаже — аптека и город",
+          sql: `SELECT p.name AS pharmacy, p.city, s.sale_date, s.qty, s.price
+FROM sale AS s
+JOIN pharmacy AS p ON p.id = s.pharmacy_id
+ORDER BY s.id;`,
+          note: "Одна строка <code>sale</code> + одна строка <code>pharmacy</code> = одна строка результата. Связь «многие к одному» строк не размножает."
+        },
+        {
+          caption: "LEFT JOIN: все аптеки, даже без продаж",
+          sql: `SELECT p.name, COUNT(s.id) AS sales
+FROM pharmacy AS p
+LEFT JOIN sale AS s ON s.pharmacy_id = p.id
+GROUP BY p.name
+ORDER BY sales DESC;`,
+          note: "<code>COUNT(s.id)</code> считает только найденные строки, поэтому у аптеки без продаж будет 0, а не 1. <code>COUNT(*)</code> в <code>LEFT JOIN</code> посчитал бы и пустую строку — классическая ловушка."
+        },
+        {
+          caption: "Три таблицы: продажа + препарат",
+          sql: `SELECT s.id, d.name AS drug, d.is_rx, s.qty
+FROM sale AS s
+JOIN drug AS d ON d.id = s.drug_id
+ORDER BY s.id;`,
+          note: "Джойнов может быть сколько угодно, каждый приклеивает свою таблицу по своему ключу."
+        }
+      ]
+    },
+    {
+      n: 3,
+      title: "GROUP BY, HAVING",
+      intro: `
+        <p>Агрегаты сворачивают много строк в одно число: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>.
+        <code>GROUP BY</code> говорит, <b>внутри чего</b> их считать: по одной строке на каждую уникальную комбинацию ключа.</p>
+        <p>Правило: всё, что в <code>SELECT</code> не обёрнуто в агрегат, должно быть в <code>GROUP BY</code>. В PostgreSQL это жёстко проверяется;
+        SQLite (наша база) мягче и подставит произвольное значение — поэтому на такой ошибке можно не споткнуться здесь и споткнуться на работе.</p>
+        <p>Два фильтра: <code>WHERE</code> — до группировки, работает по строкам. <code>HAVING</code> — после, работает по агрегатам.
+        «Выручка больше 5000» — это <code>HAVING</code>.</p>
+      `,
+      examples: [
+        {
+          caption: "Свернуть продажи до аптек",
+          sql: `SELECT pharmacy_id,
+       COUNT(*) AS sales,
+       SUM(qty * price) AS revenue
+FROM sale
+GROUP BY pharmacy_id
+ORDER BY revenue DESC;`,
+          note: "Четыре группы — четыре аптеки. Внутри каждой <code>SUM</code> сложил её строки."
+        },
+        {
+          caption: "HAVING: отобрать группы по агрегату",
+          sql: `SELECT p.city, SUM(s.qty * s.price) AS revenue
+FROM sale AS s
+JOIN pharmacy AS p ON p.id = s.pharmacy_id
+GROUP BY p.city
+HAVING SUM(s.qty * s.price) > 5000;`,
+          note: "Тот же фильтр в <code>WHERE</code> был бы синтаксической ошибкой: на момент <code>WHERE</code> суммы ещё не посчитаны."
+        },
+        {
+          caption: "Два аргумента: группы по паре",
+          sql: `SELECT pharmacy_id, sale_date, COUNT(*) AS rows_in_group, SUM(qty * price) AS revenue
+FROM sale
+GROUP BY pharmacy_id, sale_date
+ORDER BY pharmacy_id, sale_date;`,
+          note: "Одна строка на каждую уникальную пару. У Аптеки №1 за 3 ноября две продажи — они попали в одну группу и сложились в 1100."
+        }
+      ]
+    },
+    {
+      n: 4,
+      title: "Подзапросы",
+      intro: `
+        <p>Подзапрос — запрос внутри запроса. База сначала выполняет внутренний, получает таблицу, и внешний работает с ней
+        как с обычной таблицей. Три роли:</p>
+        <ul>
+          <li><b>Вместо значения</b> — внутри <code>WHERE</code>, когда нужно одно число: <code>(SELECT AVG(...) FROM ...)</code>.</li>
+          <li><b>Вместо таблицы</b> — внутри <code>FROM</code>, со скобками и обязательным именем.</li>
+          <li><b>Вместо условия</b> — <code>IN</code>, <code>EXISTS</code>, <code>NOT EXISTS</code>.</li>
+        </ul>
+        <p>Два правила: внутренний отдаёт наружу <b>только те колонки, что выбрал сам</b>, и агрегат не считает по величине,
+        которая рождается агрегатом того же уровня (<code>MAX(SUM(...))</code> запрещён — но по колонке из подзапроса можно).</p>
+      `,
+      examples: [
+        {
+          caption: "Скалярный подзапрос: сравнить со средним",
+          sql: `SELECT id, qty * price AS total
+FROM sale
+WHERE qty * price > (SELECT AVG(qty * price) FROM sale)
+ORDER BY id;`,
+          note: "Внутренний вернул одно число (среднюю по всем продажам), внешний сравнил каждую строку с ним."
+        },
+        {
+          caption: "EXISTS: «есть ли хоть одна такая строка»",
+          sql: `SELECT p.name
+FROM pharmacy AS p
+WHERE EXISTS (
+  SELECT 1
+  FROM sale AS s
+  JOIN drug AS d ON d.id = s.drug_id
+  WHERE s.pharmacy_id = p.id AND d.name = 'Аспирин'
+);`,
+          note: "<code>NOT EXISTS</code> — точная противоположность: «ни одной такой строки нет». Это и есть анти-джойн, самый надёжный способ спросить «чего не было»."
+        },
+        {
+          caption: "Подзапрос в FROM: агрегат по агрегату",
+          sql: `SELECT AVG(t.revenue) AS avg_pharmacy_revenue
+FROM (
+  SELECT pharmacy_id, SUM(qty * price) AS revenue
+  FROM sale
+  GROUP BY pharmacy_id
+) AS t;`,
+          note: "Средняя выручка по аптекам, а не по строкам продаж. Внутренний отдал 4 строки, внешний посчитал по ним среднее."
+        }
+      ]
+    },
+    {
+      n: 5,
+      title: "WITH — именованные шаги",
+      intro: `
+        <p><code>WITH имя AS (запрос), имя2 AS (запрос)</code> — те же подзапросы, вынесенные наверх и названные. Логика не меняется,
+        зато шаг можно использовать дважды и не копировать.</p>
+        <p>Каждый шаг видит предыдущие и наружу отдаёт только свои колонки. Читается сверху вниз: сначала подготовили данные,
+        потом посчитали первом шаге, потом вторым.</p>
+        <p>Если шаг возвращает одну строку и её надо приклеить ко всем остальным — это <code>CROSS JOIN</code> (соединение без условия).</p>
+      `,
+      examples: [
+        {
+          caption: "Два шага вместо вложенной матрёшки",
+          sql: `WITH nov_sales AS (
+  SELECT *
+  FROM sale
+  WHERE sale_date >= '2026-11-01' AND sale_date < '2026-12-01'
+),
+by_city AS (
+  SELECT p.city, COUNT(*) AS sales
+  FROM nov_sales AS n
+  JOIN pharmacy AS p ON p.id = n.pharmacy_id
+  GROUP BY p.city
+)
+SELECT city, sales
+FROM by_city
+ORDER BY sales DESC;`,
+          note: "Шаг <code>nov_sales</code> отфильтровал период один раз; шаг <code>by_city</code> его использует. Без <code>WITH</code> пришлось бы копировать <code>WHERE</code> внутри подзапроса."
+        },
+        {
+          caption: "CROSS JOIN: одна итоговая строка рядом с каждой",
+          sql: `WITH per_pharmacy AS (
+  SELECT pharmacy_id, SUM(qty * price) AS revenue
+  FROM sale
+  GROUP BY pharmacy_id
+),
+total AS (
+  SELECT SUM(revenue) AS all_revenue FROM per_pharmacy
+)
+SELECT pp.pharmacy_id, pp.revenue, t.all_revenue
+FROM per_pharmacy AS pp
+CROSS JOIN total AS t
+ORDER BY pp.revenue DESC;`,
+          note: "<code>total</code> — одна строка; <code>CROSS JOIN</code> приклеил её к каждой строке <code>per_pharmacy</code>. Так появляется «общая сумма» в каждой строке — и на ней уже можно считать долю."
+        }
+      ]
+    },
+    {
+      n: 6,
+      title: "Оконные функции",
+      intro: `
+        <p><code>GROUP BY</code> <b>сворачивает</b> строки. Оконная функция — <b>нет</b>: она к каждой строке добавляет посчитанное значение,
+        а строки остаются. Запись: <code>функция() OVER (PARTITION BY ... ORDER BY ...)</code>.</p>
+        <p><code>PARTITION BY</code> — по какой колонке делить на группы («по каждой аптеке отдельно»); <code>ORDER BY</code> внутри окна — в каком порядке
+        внутри неё считать. <code>ROW_NUMBER()</code> нумерует 1, 2, 3 всегда уникально; <code>RANK()</code> при равенстве даёт одинаковые номера и пропускает следующие.</p>
+        <p>Порядок: <code>WHERE</code> → <code>GROUP BY</code> → <b>окна</b> → <code>ORDER BY</code>. Поэтому фильтровать по номеру строки
+        в том же <code>WHERE</code> нельзя — номер ещё не посчитан, нужен внешний слой.</p>
+      `,
+      examples: [
+        {
+          caption: "Нумерация без разделения на группы",
+          sql: `SELECT id, pharmacy_id, qty * price AS total,
+       ROW_NUMBER() OVER (ORDER BY qty * price DESC) AS rn
+FROM sale;`,
+          note: "Восемь строк — по-прежнему восемь, но у каждой появился номер по убыванию суммы."
+        },
+        {
+          caption: "PARTITION BY: сумма по группе в каждой строке",
+          sql: `SELECT s.pharmacy_id, s.id, s.qty * s.price AS total,
+       SUM(s.qty * s.price) OVER (PARTITION BY s.pharmacy_id) AS pharmacy_total
+FROM sale AS s
+ORDER BY s.pharmacy_id, s.id;`,
+          note: "Рядом с каждой продажей стоит вся выручка её аптеки. <code>GROUP BY</code> такое не умеет: он бы оставил одну строку на аптеку."
+        },
+        {
+          caption: "ROW_NUMBER и RANK рядом",
+          sql: `SELECT id, pharmacy_id, qty * price AS total,
+       ROW_NUMBER() OVER (PARTITION BY pharmacy_id ORDER BY qty * price DESC) AS rn,
+       RANK()       OVER (PARTITION BY pharmacy_id ORDER BY qty * price DESC) AS rnk
+FROM sale
+ORDER BY pharmacy_id, rn;`,
+          note: "В наших данных равенств нет, поэтому номера совпали. Появилось бы два одинаковых значения суммы — <code>RANK</code> дал бы 1, 1, 3, а <code>ROW_NUMBER</code> всё равно 1, 2, 3."
+        }
+      ]
+    },
+    {
+      n: 7,
+      title: "CASE, ROUND и деление",
+      intro: `
+        <p><code>CASE WHEN условие THEN значение ELSE значение END</code> — выражение «если …, то …», его можно ставить внутрь агрегата:
+        <code>SUM(CASE WHEN … THEN сумма ELSE 0 END)</code> даёт «сумму только по подходящим строкам», не теряя остальные.</p>
+        <p><code>ROUND(x, n)</code> округляет до <code>n</code> знаков. И главное: целое делить на целое в SQL — целочисленное деление,
+        <code>3300 / 11350</code> вернёт <code>0</code>. Долю или процент надо умножать на <code>1.0</code> или <code>100.0</code>, чтобы получить дробь.</p>
+      `,
+      examples: [
+        {
+          caption: "CASE: пометить строки",
+          sql: `SELECT id, qty * price AS total,
+       CASE WHEN qty * price > 1000 THEN 'крупная' ELSE 'мелкая' END AS size
+FROM sale
+ORDER BY id;`,
+          note: "Условий можно добавить сколько нужно: <code>WHEN … THEN … WHEN … THEN … ELSE … END</code>."
+        },
+        {
+          caption: "SUM(CASE …): сумма только по части строк",
+          sql: `SELECT SUM(CASE WHEN drug_id IN (2, 4) THEN qty * price ELSE 0 END) AS rx_revenue,
+       SUM(qty * price) AS all_revenue
+FROM sale;`,
+          note: "Сложились только рецептурные продажи (препараты 2 и 4), остальные дали 0. Это дешевле, чем два запроса и <code>JOIN</code>."
+        },
+        {
+          caption: "Деление: почему получается 0",
+          sql: `SELECT SUM(CASE WHEN drug_id IN (2, 4) THEN qty * price ELSE 0 END) / SUM(qty * price) AS integer_division,
+       1.0 * SUM(CASE WHEN drug_id IN (2, 4) THEN qty * price ELSE 0 END) / SUM(qty * price) AS real_division
+FROM sale;`,
+          note: "Слева 0 (целое деление 5800 на 11500), справа ≈0.504 — то же самое, но дробью. Отсюда <code>100.0 *</code> в формулах процентов."
+        }
+      ]
+    },
+    {
+      n: 8,
+      title: "Таблицы: CREATE, ALTER, DROP",
+      intro: `
+        <p>До сих пор мы только читали. <code>CREATE TABLE</code> создаёт таблицу, <code>ALTER TABLE</code> меняет её структуру,
+        <code>DROP TABLE</code> удаляет. Это DDL — команды, которые работают со схемой, а не со строками.</p>
+        <p><code>ALTER TABLE … ADD COLUMN</code> добавляет колонку с типом и дефолтом (существующие строки получат дефолт).
+        <code>ALTER TABLE … RENAME TO</code> переименовывает таблицу. В SQLite колонку можно только добавить в конец,
+        а удалять её (<code>DROP COLUMN</code>) научились в версии 3.35 — в других базах приходится пересоздавать таблицу и переносить данные.</p>
+        <p>Примеры этого урока выполняются на отдельной временной базе, чтобы не сломать ту, в которой задачи.</p>
+      `,
+      examples: [
+        {
+          caption: "Создать таблицу, наполнить, изменить",
+          sql: `CREATE TABLE demo_drug (id INTEGER PRIMARY KEY, name TEXT, is_rx INTEGER DEFAULT 0);
+INSERT INTO demo_drug (id, name) VALUES (1, 'Аспирин'), (2, 'Инсулин');
+ALTER TABLE demo_drug ADD COLUMN manufacturer TEXT DEFAULT 'не указан';
+SELECT * FROM demo_drug;`,
+          note: "Колонка <code>manufacturer</code> появилась у существующих строк со значением по умолчанию. Именно так добавляют поле в живую таблицу — но в проде это делают миграции, а не руками."
+        },
+        {
+          caption: "Переименовать таблицу и колонку",
+          sql: `CREATE TABLE demo_pharmacy (id INTEGER PRIMARY KEY, gorod TEXT);
+INSERT INTO demo_pharmacy VALUES (1, 'Тула');
+ALTER TABLE demo_pharmacy RENAME TO pharmacy_old;
+ALTER TABLE pharmacy_old RENAME COLUMN gorod TO city;
+SELECT * FROM pharmacy_old;`,
+          note: "<code>RENAME TO</code> переименовывает таблицу целиком; <code>RENAME COLUMN</code> — отдельную колонку, данные при этом не трогаются."
+        },
+        {
+          caption: "Удалить таблицу",
+          sql: `CREATE TABLE demo_tmp (id INTEGER);
+DROP TABLE demo_tmp;
+SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'demo%';`,
+          note: "<code>DROP TABLE</code> удаляет таблицу вместе с данными, откатить это нельзя вне транзакции. <code>sqlite_master</code> — служебная таблица со списком объектов схемы."
+        }
+      ]
+    }
+  ];
+
   const BLOCKS = [
     { n: 1, title: "SELECT, WHERE, ORDER BY", know: "выбор колонок, фильтр, сортировка" },
     { n: 2, title: "JOIN", know: "INNER JOIN, ON, алиасы таблиц" },
@@ -254,8 +578,9 @@ ORDER BY rx_share DESC`
     { n: 4, title: "Подзапросы", know: "запрос внутри запроса, скалярный, в FROM, NOT EXISTS" },
     { n: 5, title: "WITH — именованные подзапросы", know: "шаги с именами, CROSS JOIN" },
     { n: 6, title: "Оконные функции", know: "OVER, PARTITION BY, ROW_NUMBER, RANK" },
-    { n: 7, title: "Итоговая", know: "всё вместе" }
+    { n: 7, title: "Итоговая", know: "всё вместе" },
+    { n: 8, title: "Таблицы: CREATE, ALTER, DROP", know: "DDL: создание, изменение структуры, удаление" }
   ];
 
-  root.SQL_TRAINING = { seed, tasks, blocks: BLOCKS };
+  root.SQL_TRAINING = { seed, tasks, lessons, blocks: BLOCKS };
 })(typeof window !== "undefined" ? window : globalThis);

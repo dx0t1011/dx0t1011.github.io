@@ -136,6 +136,68 @@
   tbody tr:nth-child(even) { background: #faf7f0; }
   td.num, th.num { text-align: right; }
 
+  /* ── уроки ── */
+  .lesson {
+    display: grid;
+    gap: .8rem;
+    margin: 0 0 1rem;
+    padding: 1.1rem 1.2rem;
+    background: #f2ede3;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+  }
+
+  .lesson h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.1rem;
+    letter-spacing: -.01em;
+  }
+
+  .lesson .top-label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--accent);
+  }
+
+  .lesson .intro { font-size: .92rem; color: var(--soft); }
+  .lesson .intro p { margin: 0 0 .55rem; }
+  .lesson .intro p:last-child { margin-bottom: 0; }
+  .lesson .intro ul { margin: .2rem 0 .55rem; padding-left: 1.2rem; }
+  .lesson .intro li { margin-bottom: .3rem; }
+
+  .example {
+    display: grid;
+    gap: .45rem;
+    padding: .8rem .9rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .example .caption {
+    margin: 0;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .example .note {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .example .result-label {
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+  }
+
   .task {
     display: grid;
     gap: .55rem;
@@ -332,12 +394,12 @@
   <header>
     <h1>SQL-тренировка: аптечная сеть</h1>
     <p class="lead">
-      Задачи идут снизу вверх по темам. Пиши запрос прямо здесь — он выполняется на настоящей базе в браузере
-      и проверяется автоматически. Решения спрятаны под спойлер.
+      Сначала урок с теорией и живыми примерами, потом задачи на эту тему. Пиши запрос прямо здесь — он выполняется
+      на настоящей базе в браузере и проверяется автоматически. Решения спрятаны под спойлер.
     </p>
     <div class="top">
       <span>Решено: <b id="progress">0 из 11</b></span>
-      <span>7 тем · 11 задач</span>
+      <span>8 уроков · 11 задач</span>
       <button type="button" id="reset-db">Сбросить базу</button>
       <button type="button" id="reset-progress">Сбросить прогресс</button>
     </div>
@@ -427,11 +489,12 @@
   "use strict";
 
   const STORE = "sql-training-progress-v1";
-  const { seed, tasks, blocks } = window.SQL_TRAINING;
+  const { seed, tasks, lessons, blocks } = window.SQL_TRAINING;
 
   let SQL = null;
   let db = null;
   let expected = {};          // id -> {columns, values}
+  let lessonResults = {};     // "n-i" -> {columns, values} | {error}
   let passed = loadProgress();
 
   const root = document.getElementById("tasks-root");
@@ -550,6 +613,72 @@
 
   function clear(node) {
     while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  // ── карточка урока ─────────────────────────────────────────
+  function lessonCard(lesson) {
+    const box = document.createElement("section");
+    box.className = "lesson";
+    box.id = "lesson-" + lesson.n;
+
+    const label = document.createElement("span");
+    label.className = "top-label";
+    label.textContent = "урок " + lesson.n;
+
+    const h3 = document.createElement("h3");
+    h3.textContent = lesson.title;
+
+    const intro = document.createElement("div");
+    intro.className = "intro";
+    intro.innerHTML = lesson.intro;
+
+    box.append(label, h3, intro);
+
+    lesson.examples.forEach((ex, i) => {
+      const card = document.createElement("div");
+      card.className = "example";
+
+      const cap = document.createElement("p");
+      cap.className = "caption";
+      cap.textContent = ex.caption;
+
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = ex.sql;
+      pre.appendChild(code);
+
+      const resLabel = document.createElement("span");
+      resLabel.className = "result-label";
+      resLabel.textContent = "Результат на этой базе";
+
+      const res = lessonResults[lesson.n + "-" + i];
+
+      card.append(cap, pre, resLabel);
+      if (!res) {
+        card.appendChild(msg("Пример не выполнился.", "err"));
+      } else if (res.error) {
+        card.appendChild(msg(res.error, "err"));
+      } else if (!res.values.length) {
+        card.appendChild(msg("Строк нет — команда изменила схему или данные, но ничего не вернула.", "info"));
+      } else {
+        card.appendChild(tableNode(res));
+        const cnt = document.createElement("p");
+        cnt.className = "note";
+        cnt.textContent = "Строк: " + res.values.length;
+        card.appendChild(cnt);
+      }
+
+      if (ex.note) {
+        const note = document.createElement("p");
+        note.className = "note";
+        note.innerHTML = ex.note;
+        card.appendChild(note);
+      }
+
+      box.appendChild(card);
+    });
+
+    return box;
   }
 
   // ── карточка задачи ────────────────────────────────────────
@@ -692,7 +821,8 @@
 
     blocks.forEach(b => {
       const list = tasks.filter(t => t.block === b.n);
-      if (!list.length) return;
+      const theLesson = lessons.find(l => l.n === b.n);
+      if (!list.length && !theLesson) return;
 
       const sec = document.createElement("section");
       sec.className = "block";
@@ -703,6 +833,8 @@
       know.innerHTML = "Нужно знать: <b>" + b.know + "</b>";
       sec.append(h2, know);
       frag.appendChild(sec);
+
+      if (theLesson) frag.appendChild(lessonCard(theLesson));
 
       list.forEach(t => frag.appendChild(taskCard(t, idx++)));
     });
@@ -759,6 +891,22 @@
         expected[t.id] = res.length ? res[res.length - 1] : { columns: [], values: [] };
       });
       ref.close();
+
+      // результаты примеров из уроков: DDL-урок — на отдельной базе
+      lessons.forEach(l => {
+        l.examples.forEach((ex, i) => {
+          const d = l.n === 8 ? newDb() : db;
+          try {
+            const res = d.exec(ex.sql);
+            lessonResults[l.n + "-" + i] = res.length
+              ? res[res.length - 1]
+              : { columns: [], values: [] };
+          } catch (e) {
+            lessonResults[l.n + "-" + i] = { error: String(e.message || e) };
+          }
+          if (l.n === 8) d.close();
+        });
+      });
 
       render();
       wireSandbox();
