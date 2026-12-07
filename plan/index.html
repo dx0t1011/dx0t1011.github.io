@@ -295,7 +295,7 @@
     </p>
     <div class="stats">
       <span><b>2</b> трека</span>
-      <span><b>23</b> материала</span>
+      <span><b>24</b> материала</span>
       <span><b>7</b> разделов</span>
       <span>обновлено 07.12.2026</span>
     </div>
@@ -380,12 +380,12 @@
         <ol class="plan">
           <li>
             <h3>Неделя 1 — SQL и первый ноутбук</h3>
-            <p>Симулятор SQL (karpov): задачи 1–40 (~4 часа). SQL Academy: SELECT и JOIN (~2 часа). Learn Git Branching (~2 часа). Kaggle: Python и Pandas (~6 часов).</p>
-            <p class="result"><b>Результат:</b> 40 решённых задач, первый ноутбук с pandas на своём датасете.</p>
+            <p>SQLZoo: SELECT и JOIN (~1,5 часа). sql-ex.ru: 10 упражнений (~35 минут). Learn Git Branching (~2 часа). Kaggle: Python и Pandas (~6 часов).</p>
+            <p class="result"><b>Результат:</b> JOIN без подсказок, первый ноутбук на своём датасете.</p>
           </li>
           <li>
             <h3>Недели 2–3 — SQL до конца и данные</h3>
-            <p>Симулятор SQL до 150 задач с разбором ошибок. PG Exercises: агрегаты, подзапросы, оконные функции. Kaggle: Data Visualization и Data Cleaning. Data Science for Beginners: уроки 1–8.</p>
+            <p>SQLZoo: агрегаты и подзапросы. PG Exercises: от Simple SQL до оконных функций. DataLemur: 5 задач уровня интервью. Kaggle: Data Visualization и Data Cleaning. Data Science for Beginners: уроки 1–8.</p>
             <p class="result"><b>Результат:</b> оконные функции без подсказок; one-pager — 3 графика, 3 вывода, 1 проверенная гипотеза.</p>
           </li>
           <li>
@@ -454,11 +454,19 @@
         </article>
 
         <article class="card">
-          <div class="meta"><span>Аналитика</span><span>150 задач</span><span>PostgreSQL</span></div>
-          <h3>Симулятор SQL — karpov.courses</h3>
-          <p>PostgreSQL + Redash, бесплатно после регистрации. Не синтаксис, а рабочий день аналитика: бизнес-вопрос → запрос → гипотеза → дашборд.</p>
-          <p class="gives"><b>Даёт:</b> практику, ближайшую к реальной работе, по-русски. <b>Не даёт:</b> теории нормализации и внутренностей СУБД.</p>
-          <a href="https://karpov.courses/simulator-sql" target="_blank" rel="noopener">karpov.courses/simulator-sql</a>
+          <div class="meta"><span>SQL</span><span>18 уроков</span><span>пройдено</span><span>эталон</span></div>
+          <h3>SQLBolt — эталон формата</h3>
+          <p>Короткий урок в браузере, проверка сразу, ответ не подсказан. Всё остальное по SQL отобрано по этому же принципу.</p>
+          <p class="gives"><b>Даёт:</b> формат, в котором не жалко тратить вечер. <b>Не даёт:</b> ничего нового — уже пройден.</p>
+          <a href="https://sqlbolt.com/" target="_blank" rel="noopener">sqlbolt.com</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>SQL</span><span>следующий шаг</span><span>автопроверка</span></div>
+          <h3>SQLZoo</h3>
+          <p>Продолжение в том же формате: подзапросы, EXISTS, агрегаты, JOIN посложнее. Запрос выполняется и проверяется в браузере.</p>
+          <p class="gives"><b>Даёт:</b> продолжение без повторения и без лекций на час.</p>
+          <a href="https://sqlzoo.net/wiki/SQL_Tutorial" target="_blank" rel="noopener">sqlzoo.net/wiki/SQL_Tutorial</a>
         </article>
 
         <article class="card">
@@ -645,17 +653,25 @@
       <div class="grid">
 
         <article class="card card--wide">
-          <div class="meta"><span>основное</span><span>150 задач</span><span>русский</span></div>
-          <h3>Симулятор SQL — karpov.courses</h3>
-          <p>PostgreSQL + Redash, бесплатно после регистрации. Задачи построены как рабочие кейсы: вопрос бизнеса → запрос → проверка гипотезы → дашборд. Заменяет Mode SQL Tutorial для русскоязычного старта.</p>
-          <a href="https://karpov.courses/simulator-sql" target="_blank" rel="noopener">karpov.courses/simulator-sql</a>
+          <div class="meta"><span>пройдено</span><span>18 уроков</span><span>эталон формата</span></div>
+          <h3>SQLBolt — то, что уже сделано, и мерка для всего ниже</h3>
+          <p>Короткий урок в браузере, сразу проверка, ответ не подсказан. Всё дальше отобрано по этому же принципу: не дольше 40 минут на блок, без готовых решений на экране.</p>
+          <a href="https://sqlbolt.com/" target="_blank" rel="noopener">sqlbolt.com</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>теория + практика</span><span>русский</span></div>
-          <h3>SQL Academy</h3>
-          <p>Интерактивный курс, тренажёр и песочница на реальной базе. JOIN и агрегаты до автоматизма без установки Postgres.</p>
-          <a href="https://sql-academy.org/ru" target="_blank" rel="noopener">sql-academy.org/ru</a>
+          <div class="meta"><span>следующий шаг</span><span>автопроверка</span><span>браузер</span></div>
+          <h3>SQLZoo</h3>
+          <p>Те же интерактивные уроки, но дальше: подзапросы, EXISTS, агрегаты. Запрос выполняется в браузере и проверяется сразу.</p>
+          <p class="gives"><b>Почему сюда:</b> ближе всего к SQLBolt по формату — коротко, руками, без лекций.</p>
+          <a href="https://sqlzoo.net/wiki/SQL_Tutorial" target="_blank" rel="noopener">sqlzoo.net/wiki/SQL_Tutorial</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>интервью</span><span>проверка</span></div>
+          <h3>DataLemur</h3>
+          <p>Задачи уровня собеседований в аналитику: запрос проверяется на реальных данных, решение закрыто до попытки.</p>
+          <a href="https://datalemur.com/questions" target="_blank" rel="noopener">datalemur.com/questions</a>
         </article>
 
         <article class="card">
@@ -666,38 +682,31 @@
         </article>
 
         <article class="card">
-          <div class="meta"><span>теория</span><span>PostgreSQL</span></div>
-          <h3>Официальный туториал PostgreSQL</h3>
-          <p>Синтаксис именно Postgres, без переносов с MySQL.</p>
-          <a href="https://www.postgresql.org/docs/current/tutorial.html" target="_blank" rel="noopener">postgresql.org/docs — tutorial</a>
+          <div class="meta"><span>теория + тренажёр</span><span>русский</span></div>
+          <h3>SQL Academy</h3>
+          <p>Интерактивный курс, тренажёр и песочница на реальной базе. Когда нужен разбор темы по-русски, а не английский текст.</p>
+          <a href="https://sql-academy.org/ru" target="_blank" rel="noopener">sql-academy.org/ru</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>практика</span><span>старт</span></div>
-          <h3>SQLBolt</h3>
-          <p>18 интерактивных уроков прямо в браузере. Лучшая точка входа.</p>
-          <a href="https://sqlbolt.com/" target="_blank" rel="noopener">sqlbolt.com</a>
-        </article>
-
-        <article class="card">
-          <div class="meta"><span>практика</span><span>ядро</span></div>
+          <div class="meta"><span>разбор</span><span>PostgreSQL</span></div>
           <h3>PG Exercises</h3>
-          <p>Задачи именно на PostgreSQL, с разбором решений. Главный тренажёр.</p>
+          <p>Задачи именно на PostgreSQL с объяснением решений. Не тренажёр, а разбор: смотреть после того, как сам не смог.</p>
           <a href="https://pgexercises.com/" target="_blank" rel="noopener">pgexercises.com</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>практика</span><span>объём</span></div>
-          <h3>SQLZoo</h3>
-          <p>Много задач на JOIN и агрегаты. Хорошо после PG Exercises.</p>
-          <a href="https://sqlzoo.net/" target="_blank" rel="noopener">sqlzoo.net</a>
+          <div class="meta"><span>теория</span><span>PostgreSQL</span></div>
+          <h3>Официальный туториал PostgreSQL</h3>
+          <p>Синтаксис именно Postgres, без переносов с MySQL. Справочник, а не курс.</p>
+          <a href="https://www.postgresql.org/docs/current/tutorial.html" target="_blank" rel="noopener">postgresql.org/docs — tutorial</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>практика</span><span>интервью</span></div>
-          <h3>DataLemur</h3>
-          <p>Задачи уровня собеседований в аналитику. Бесплатная часть закрывает базу.</p>
-          <a href="https://datalemur.com/sql-tutorial" target="_blank" rel="noopener">datalemur.com/sql-tutorial</a>
+          <div class="meta"><span>позже</span><span>дашборды</span><span>150 задач</span></div>
+          <h3>Симулятор SQL — karpov.courses</h3>
+          <p>PostgreSQL + Redash. Длинный и повторяет то, что уже пройдено в SQLBolt, поэтому из ежедневной очереди убран. Пригодится позже — когда дело дойдёт до дашбордов и рабочего окружения аналитика.</p>
+          <a href="https://karpov.courses/simulator-sql" target="_blank" rel="noopener">karpov.courses/simulator-sql</a>
         </article>
 
         <article class="card card--wide">

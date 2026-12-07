@@ -432,42 +432,36 @@
 
   // ── программа: очередь задач по маршруту ────────────────────
   const CURRICULUM = [
-    { title: "SQLBolt: уроки 1–3", kind: "урок", min: 25, link: "https://sqlbolt.com/" },
-    { title: "SQLBolt: уроки 4–6", kind: "урок", min: 25, link: "https://sqlbolt.com/" },
-    { title: "SQLBolt: уроки 7–10", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
-    { title: "SQLBolt: уроки 11–14", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
-    { title: "SQLBolt: уроки 15–18", kind: "урок", min: 30, link: "https://sqlbolt.com/" },
-    { title: "Симулятор SQL (karpov): задачи 1–10", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
-    { title: "PG Exercises: Simple SQL", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "SQLZoo: SELECT basics и JOIN", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
+    { title: "SQLZoo: агрегаты и GROUP BY", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
+    { title: "SQLZoo: подзапросы и EXISTS", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
+    { title: "sql-ex.ru: 10 упражнений с проверкой", kind: "практика", min: 35, link: "https://sql-ex.ru/" },
+    { title: "PG Exercises: Simple SQL (разбор решений)", kind: "практика", min: 40, link: "https://pgexercises.com/" },
     { title: "PG Exercises: Joins and subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "PG Exercises: Aggregation", kind: "практика", min: 40, link: "https://pgexercises.com/" },
+    { title: "PG Exercises: Window functions", kind: "практика", min: 45, link: "https://pgexercises.com/" },
+    { title: "DataLemur: 5 задач уровня интервью", kind: "практика", min: 35, link: "https://datalemur.com/questions" },
+    { title: "SQL Academy: тренажёр, JOIN и агрегаты", kind: "практика", min: 25, link: "https://sql-academy.org/ru/trainer" },
     { title: "Learn Git Branching: основы", kind: "практика", min: 20, link: "https://learngitbranching.js.org/?locale=ru_RU" },
     { title: "Learn Git Branching: ветки и rebase", kind: "практика", min: 25, link: "https://learngitbranching.js.org/?locale=ru_RU" },
     { title: "Pro Git: глава 2 «Основы Git»", kind: "теория", min: 30, link: "https://git-scm.com/book/ru/v2" },
-    { title: "Claude Platform 101: уроки 1–6", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
-    { title: "Claude Platform 101: уроки 7–13", kind: "курс", min: 20, link: "https://academy.claude.com/all" },
-    { title: "Симулятор SQL (karpov): задачи 11–20", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
-    { title: "PG Exercises: Aggregation", kind: "практика", min: 40, link: "https://pgexercises.com/" },
-    { title: "PG Exercises: Subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
-    { title: "Hussein Nasser: индексы и EXPLAIN", kind: "видео", min: 25, link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
-    { title: "PG Exercises: Window functions", kind: "практика", min: 45, link: "https://pgexercises.com/" },
-    { title: "SQLZoo: JOIN и агрегаты", kind: "практика", min: 30, link: "https://sqlzoo.net/" },
-    { title: "1C:Enterprise First Step — модуль 1", kind: "курс", min: 30, link: "https://1c-dn.com/learning/" },
-    { title: "1C:Enterprise First Step — модуль 2", kind: "курс", min: 30, link: "https://1c-dn.com/learning/" },
-    { title: "ExcelIsFun: сводные таблицы", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
-    { title: "ExcelIsFun: Power Query", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "Kaggle: Python", kind: "курс", min: 30, link: "https://www.kaggle.com/learn/python" },
+    { title: "Kaggle: Pandas", kind: "курс", min: 30, link: "https://www.kaggle.com/learn/pandas" },
+    { title: "Kaggle: Data Visualization", kind: "курс", min: 30, link: "https://www.kaggle.com/learn/data-visualization" },
     { title: "Data Science for Beginners: уроки 1–4", kind: "курс", min: 35, link: "https://github.com/microsoft/Data-Science-For-Beginners" },
     { title: "Data Science for Beginners: уроки 5–8", kind: "курс", min: 35, link: "https://github.com/microsoft/Data-Science-For-Beginners" },
-    { title: "OneScript: установка и первый скрипт", kind: "практика", min: 30, link: "https://github.com/1Script/OneScript" },
-    { title: "OneScript: 3 скрипта на языке 1С", kind: "практика", min: 40, link: "https://github.com/1Script/OneScript" },
-    { title: "Habr: «1С-разработчик с нуля», этап 1", kind: "теория", min: 25, link: "https://habr.com/ru/articles/881246/" },
-    { title: "DataLemur: 5 задач уровня интервью", kind: "практика", min: 35, link: "https://datalemur.com/sql-tutorial" },
-    { title: "Google ML Crash Course: модули 1–3", kind: "курс", min: 35, link: "https://developers.google.com/machine-learning/crash-course" }
+    { title: "1С: ролик «Основы 1С 8.3» (~18 мин)", kind: "видео", min: 20, link: "https://www.youtube.com/playlist?list=PLJ5kwji6NVSdMzjx0AQ_68Ay5E8ucz_vu" },
+    { title: "1С: справочники, документы, запрос — 2–3 ролика", kind: "видео", min: 40, link: "https://www.youtube.com/playlist?list=PLJ5kwji6NVSdMzjx0AQ_68Ay5E8ucz_vu" },
+    { title: "ExcelIsFun: сводные таблицы", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "ExcelIsFun: Power Query", kind: "видео", min: 25, link: "https://www.youtube.com/@ExcelIsFun" },
+    { title: "Google ML Crash Course: модули ML Models и Data", kind: "курс", min: 35, link: "https://developers.google.com/machine-learning/crash-course" },
+    { title: "ML for Beginners: регрессия и классификация", kind: "курс", min: 45, link: "https://github.com/microsoft/ML-For-Beginners" },
+    { title: "Проект: дашборд на своих данных", kind: "практика", min: 60, link: "" },
+    { title: "1С: три вопроса из маршрута + заметка «что понял»", kind: "теория", min: 15, link: "../#1c" }
   ];
 
   // видео дня: один ролик в день, не обязательно по теме уроков
   const VIDEOS = [
-    { title: "CS50: лекция 0 — алгоритмы", kind: "видео", min: 25,
-      link: "https://www.youtube.com/@cs50" },
     { title: "Hussein Nasser: как устроен индекс в Postgres", kind: "видео", min: 25,
       link: "https://www.youtube.com/c/HusseinNasser-software-engineering" },
     { title: "Hussein Nasser: EXPLAIN ANALYZE на практике", kind: "видео", min: 25,
@@ -476,11 +470,13 @@
       link: "https://www.youtube.com/@cs50" },
     { title: "freeCodeCamp: Git и GitHub за один час", kind: "видео", min: 30,
       link: "https://www.youtube.com/@freecodecamp" },
+    { title: "freeCodeCamp: pandas за один час", kind: "видео", min: 30,
+      link: "https://www.youtube.com/@freecodecamp" },
     { title: "ExcelIsFun: сводные таблицы с нуля", kind: "видео", min: 25,
       link: "https://www.youtube.com/@ExcelIsFun" },
-    { title: "freeCodeCamp: Python — одна глава", kind: "видео", min: 30,
-      link: "https://www.youtube.com/@freecodecamp" },
-    { title: "CMU DB: лекция «Modern SQL» (позже, но полезно)", kind: "видео", min: 30,
+    { title: "CS50: лекция 0 — алгоритмы", kind: "видео", min: 25,
+      link: "https://www.youtube.com/@cs50" },
+    { title: "CMU DB: лекция «Modern SQL»", kind: "видео", min: 30,
       link: "https://www.youtube.com/@CMUDatabaseGroup" }
   ];
 
@@ -496,9 +492,10 @@
       const raw = localStorage.getItem(STORE);
       if (!raw) return initFresh();
       const s = JSON.parse(raw);
-      if (!s || (s.version !== 1 && s.version !== 2 && s.version !== 3)) return initFresh();
+      if (!s || ![1, 2, 3, 4].includes(s.version)) return initFresh();
       if (s.version === 1) migrateV2(s);
       if (s.version === 2) migrateV3(s);
+      if (s.version === 3) migrateV4(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -507,7 +504,7 @@
 
   function initFresh() {
     const s = {
-      version: 3,
+      version: 4,
       date: todayKey(),
       budget: 120,
       tasks: [
@@ -592,6 +589,23 @@
       if (n) Object.assign(t, n);
     }
     s.version = 3;
+    fill(s);
+    save(s);
+  }
+
+  // v4: очередь пересобрана под новый маршрут — SQLBolt и karpov убраны (пройдены/не подошли),
+  // вместо них SQLZoo, sql-ex, PG Exercises, DataLemur; 1С сжата до двух роликов
+  function migrateV4(s) {
+    const custom = s.tasks.filter(t => !/^c\d+$/.test(t.id));
+    s.tasks = [
+      ...CURRICULUM.map((t, i) => ({
+        id: "c" + i, title: t.title, kind: t.kind, min: t.min,
+        link: t.link, status: "queued", rolled: false
+      })),
+      ...custom
+    ];
+    s.version = 4;
+    s.doneToday = 0;
     fill(s);
     save(s);
   }
