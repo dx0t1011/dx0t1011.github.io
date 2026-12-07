@@ -134,7 +134,14 @@
 
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr:nth-child(even) { background: #faf7f0; }
+
+  /* числа — по правому краю, вместе с заголовком колонки */
   td.num, th.num { text-align: right; }
+
+  /* таблицы результатов не растягиваются: рамка по ширине содержимого */
+  .scroller.result { justify-self: start; max-width: 100%; }
+  .scroller.result table { width: auto; }
+  .scroller.result th, .scroller.result td { white-space: nowrap; }
 
   /* ── уроки ── */
   .lesson {
@@ -567,14 +574,28 @@
   // ── рендер таблицы результата ──────────────────────────────
   function tableNode(res, limit = 50) {
     const box = document.createElement("div");
-    box.className = "scroller";
+    box.className = "scroller result";
     const table = document.createElement("table");
+
+    // колонка числовая, если в ней есть хотя бы одно число и нет текста
+    const sample = res.values.slice(0, 20);
+    const numeric = res.columns.map((_, ci) => {
+      let seen = false;
+      for (const row of sample) {
+        const v = row[ci];
+        if (v === null || v === undefined) continue;
+        if (typeof v !== "number") return false;
+        seen = true;
+      }
+      return seen;
+    });
 
     const thead = document.createElement("thead");
     const hr = document.createElement("tr");
-    res.columns.forEach(c => {
+    res.columns.forEach((c, ci) => {
       const th = document.createElement("th");
       th.textContent = c;
+      if (numeric[ci]) th.className = "num";
       hr.appendChild(th);
     });
     thead.appendChild(hr);
@@ -583,10 +604,10 @@
     const tbody = document.createElement("tbody");
     res.values.slice(0, limit).forEach(row => {
       const tr = document.createElement("tr");
-      row.forEach(v => {
+      row.forEach((v, ci) => {
         const td = document.createElement("td");
         td.textContent = v === null ? "NULL" : String(v);
-        if (typeof v === "number") td.className = "num";
+        if (numeric[ci]) td.className = "num";
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
