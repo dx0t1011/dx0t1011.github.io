@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL-тренировка — аптечная сеть</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --surface: #fffdf9;
+    --ink: #141210;
+    --soft: #2c2823;
+    --muted: #6b665e;
+    --accent: #b8431c;
+    --accent-soft: #e85d2f;
+    --line: rgb(20 18 16 / 14%);
+    --ok: #2f7d52;
+    --ok-bg: #e7f2ea;
+    --err: #a3301a;
+    --err-bg: #fbeee9;
+    --radius: 18px;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem 4rem;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+
+  h1 {
+    margin: 0 0 .4rem;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.7rem, 1rem + 2.2vw, 2.4rem);
+    letter-spacing: -.02em;
+    line-height: 1.05;
+  }
+
+  .lead { margin: 0; color: var(--muted); max-width: 66ch; font-size: .95rem; }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.2rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line);
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .top b { color: var(--accent); font-weight: 600; }
+
+  .warn {
+    margin: 0 0 1.5rem;
+    padding: .85rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 14px;
+    font-size: .88rem;
+    color: var(--soft);
+  }
+
+  h2 {
+    margin: 2rem 0 .7rem;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.25rem;
+    letter-spacing: -.01em;
+  }
+
+  .block {
+    margin: 2rem 0 .8rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .block h2 { margin: 0 0 .15rem; font-size: 1.18rem; }
+
+  .know {
+    font-size: .78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  .know b { color: var(--accent); font-weight: 600; }
+
+  .scroller {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: .45rem .7rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: .74rem;
+    letter-spacing: .04em;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:nth-child(even) { background: #faf7f0; }
+  td.num, th.num { text-align: right; }
+
+  .task {
+    display: grid;
+    gap: .55rem;
+    margin-bottom: .8rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .task.is-passed { border-color: rgb(47 125 82 / 45%); }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem .5rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--accent);
+  }
+
+  .meta span + span::before { content: "· "; color: #b9b3a8; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-size: .72rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .badge[hidden] { display: none; }
+
+  .task h3 { margin: 0; font-size: 1rem; }
+
+  .task .prompt { margin: 0; color: var(--soft); font-size: .93rem; }
+
+  .hint {
+    margin: 0;
+    font-size: .86rem;
+    color: var(--muted);
+  }
+
+  .hint b { color: var(--soft); font-weight: 600; }
+
+  code {
+    font-family: var(--mono);
+    font-size: .88em;
+    background: #efe9dd;
+    padding: .1rem .3rem;
+    border-radius: 5px;
+  }
+
+  pre {
+    margin: 0;
+    padding: .85rem 1rem;
+    overflow-x: auto;
+    background: #26221d;
+    color: #f2ece1;
+    border-radius: 12px;
+    font: 400 .82rem/1.55 var(--mono);
+  }
+
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+  textarea {
+    width: 100%;
+    min-height: 5.4rem;
+    resize: vertical;
+    padding: .7rem .85rem;
+    font: 400 .86rem/1.55 var(--mono);
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    tab-size: 2;
+  }
+
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: transparent;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    align-items: center;
+  }
+
+  button {
+    font: inherit;
+    font-size: .88rem;
+    padding: .45rem .95rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms, transform 120ms;
+  }
+
+  button:hover { background: #f0ece3; }
+  button:active { transform: scale(.97); }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button.primary {
+    background: var(--ink);
+    color: #f7f4ee;
+    border-color: var(--ink);
+  }
+
+  button.primary:hover { background: #2c2823; }
+
+  button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+  .out { display: grid; gap: .5rem; }
+  .out:empty { display: none; }
+
+  .msg {
+    padding: .6rem .8rem;
+    border-radius: 12px;
+    font-size: .88rem;
+  }
+
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.err { background: var(--err-bg); color: var(--err); font-family: var(--mono); font-size: .82rem; }
+  .msg.info { background: #f0ece3; color: var(--soft); }
+
+  details {
+    border-top: 1px dashed var(--line);
+    padding-top: .5rem;
+    margin-top: .1rem;
+  }
+
+  summary {
+    cursor: pointer;
+    font-size: .86rem;
+    color: var(--accent);
+    width: fit-content;
+  }
+
+  summary:hover { color: var(--accent-soft); }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  details .body { display: grid; gap: .55rem; margin-top: .55rem; }
+
+  .data { display: grid; gap: .4rem; }
+
+  .data h3 {
+    margin: .4rem 0 .1rem;
+    font-size: .92rem;
+    letter-spacing: -.01em;
+  }
+
+  .data h3 span { font-weight: 400; color: var(--muted); font-size: .84rem; }
+
+  .sandbox { display: grid; gap: .6rem; }
+
+  footer {
+    margin-top: 2.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .8rem;
+    color: var(--muted);
+  }
+
+  footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  footer a:hover { color: var(--accent); border-color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    button, textarea { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>SQL-тренировка: аптечная сеть</h1>
+    <p class="lead">
+      Задачи идут снизу вверх по темам. Пиши запрос прямо здесь — он выполняется на настоящей базе в браузере
+      и проверяется автоматически. Решения спрятаны под спойлер.
+    </p>
+    <div class="top">
+      <span>Решено: <b id="progress">0 из 11</b></span>
+      <span>7 тем · 11 задач</span>
+      <button type="button" id="reset-db">Сбросить базу</button>
+      <button type="button" id="reset-progress">Сбросить прогресс</button>
+    </div>
+  </header>
+
+  <p class="warn">
+    Движок здесь — SQLite (скомпилированный в WebAssembly, <code>sql.js</code>), а не PostgreSQL.
+    <code>SELECT</code>, <code>JOIN</code>, <code>GROUP BY</code>, подзапросы, <code>WITH</code>, оконные функции и <code>CASE</code>
+    работают так же. Отличия, на которые можно наткнуться: типы дат — просто текст, строгая типизация отсутствует.
+    Всё, что ниже, проверено на данных этой страницы.
+  </p>
+
+  <h2>Данные</h2>
+
+  <div class="data">
+    <h3>pharmacy <span>— аптеки</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>city</th><th>name</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Москва</td><td>Аптека №1</td></tr>
+          <tr><td>2</td><td>Москва</td><td>Аптека №2</td></tr>
+          <tr><td>3</td><td>Тула</td><td>Аптека №3</td></tr>
+          <tr><td>4</td><td>Тула</td><td>Аптека №4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>drug <span>— препараты, <code>is_rx</code> = 1 рецептурный</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>name</th><th>is_rx</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Аспирин</td><td>0</td></tr>
+          <tr><td>2</td><td>Амоксициллин</td><td>1</td></tr>
+          <tr><td>3</td><td>Витамин D</td><td>0</td></tr>
+          <tr><td>4</td><td>Инсулин</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>sale <span>— продажи: <code>qty</code> упаковок по <code>price</code></span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>sale_date</th><th>pharmacy_id</th><th>drug_id</th><th class="num">qty</th><th class="num">price</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>2026-11-03</td><td>1</td><td>1</td><td class="num">2</td><td class="num">150</td></tr>
+          <tr><td>2</td><td>2026-11-03</td><td>1</td><td>2</td><td class="num">1</td><td class="num">800</td></tr>
+          <tr><td>3</td><td>2026-11-07</td><td>2</td><td>1</td><td class="num">5</td><td class="num">150</td></tr>
+          <tr><td>4</td><td>2026-11-12</td><td>3</td><td>4</td><td class="num">1</td><td class="num">2500</td></tr>
+          <tr><td>5</td><td>2026-11-15</td><td>3</td><td>3</td><td class="num">3</td><td class="num">900</td></tr>
+          <tr><td>6</td><td>2026-11-18</td><td>4</td><td>3</td><td class="num">2</td><td class="num">900</td></tr>
+          <tr><td>7</td><td>2026-11-24</td><td>2</td><td>4</td><td class="num">1</td><td class="num">2500</td></tr>
+          <tr><td>8</td><td>2026-12-02</td><td>1</td><td>1</td><td class="num">1</td><td class="num">150</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:.3rem 0 0; font-size:.83rem; color:var(--muted)">
+      Выручка строки = <code>qty * price</code>. Строка 8 — декабрь: во всё, что «за ноябрь», не входит.
+    </p>
+  </div>
+
+  <h2>Песочница</h2>
+  <div class="task sandbox">
+    <p class="prompt">Любой запрос к базе: посмотреть данные, потрогать функции, проверить идею.</p>
+    <label for="sb-sql" class="hint">Запрос</label>
+    <textarea id="sb-sql" spellcheck="false" placeholder="SELECT * FROM sale LIMIT 5;">SELECT * FROM sale;</textarea>
+    <div class="row">
+      <button type="button" class="primary" data-run="sb">Выполнить</button>
+    </div>
+    <div class="out" id="sb-out"></div>
+  </div>
+
+  <div id="tasks-root"></div>
+
+  <footer>
+    SQL-тренировка · данные вымышленные, схема учебная · движок sql.js (SQLite WASM) ·
+    <a href="../plan/">весь маршрут и материалы</a>
+  </footer>
+
+</div>
+
+<script src="vendor/sql-wasm.js"></script>
+<script src="tasks.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const STORE = "sql-training-progress-v1";
+  const { seed, tasks, blocks } = window.SQL_TRAINING;
+
+  let SQL = null;
+  let db = null;
+  let expected = {};          // id -> {columns, values}
+  let passed = loadProgress();
+
+  const root = document.getElementById("tasks-root");
+  const progressEl = document.getElementById("progress");
+
+  // ── состояние прогресса ───────────────────────────────────
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      const s = raw ? JSON.parse(raw) : null;
+      return s && typeof s === "object" ? s : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(passed));
+    } catch (e) {}
+  }
+
+  function updateProgress() {
+    const done = tasks.filter(t => passed[t.id]).length;
+    progressEl.textContent = done + " из " + tasks.length;
+  }
+
+  // ── база ───────────────────────────────────────────────────
+  function newDb() {
+    const d = new SQL.Database();
+    d.run(seed);
+    return d;
+  }
+
+  function runQuery(query) {
+    const res = db.exec(query);
+    // берём последний набор, в котором есть строки
+    for (let i = res.length - 1; i >= 0; i--) {
+      if (res[i].values.length) return res[i];
+    }
+    return res.length ? res[res.length - 1] : null;
+  }
+
+  // ── сравнение ──────────────────────────────────────────────
+  function sameValue(a, b) {
+    if (a === null || a === undefined) return b === null || b === undefined;
+    if (typeof a === "number" && typeof b === "number") {
+      if (Number.isInteger(a) && Number.isInteger(b)) return a === b;
+      return Math.abs(a - b) <= 0.0055;
+    }
+    return String(a) === String(b);
+  }
+
+  function rowKey(row) {
+    return row.map(v => (v === null ? "\\0" : String(v))).join("|");
+  }
+
+  function sameRows(actual, want, ordered) {
+    if (actual.length !== want.length) return false;
+    if (ordered) {
+      return want.every((row, i) =>
+        row.length === actual[i].length && row.every((v, j) => sameValue(v, actual[i][j]))
+      );
+    }
+    const a = actual.map(rowKey).sort();
+    const b = want.map(rowKey).sort();
+    return a.every((k, i) => k === b[i]);
+  }
+
+  // ── рендер таблицы результата ──────────────────────────────
+  function tableNode(res, limit = 50) {
+    const box = document.createElement("div");
+    box.className = "scroller";
+    const table = document.createElement("table");
+
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    res.columns.forEach(c => {
+      const th = document.createElement("th");
+      th.textContent = c;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    res.values.slice(0, limit).forEach(row => {
+      const tr = document.createElement("tr");
+      row.forEach(v => {
+        const td = document.createElement("td");
+        td.textContent = v === null ? "NULL" : String(v);
+        if (typeof v === "number") td.className = "num";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+
+    if (res.values.length > limit) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.style.padding = ".4rem .7rem";
+      p.textContent = "Показаны первые " + limit + " строк из " + res.values.length + ".";
+      box.appendChild(p);
+    }
+    return box;
+  }
+
+  function msg(text, kind) {
+    const p = document.createElement("p");
+    p.className = "msg " + kind;
+    p.textContent = text;
+    return p;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  // ── карточка задачи ────────────────────────────────────────
+  function taskCard(task, index) {
+    const card = document.createElement("article");
+    card.className = "task";
+    card.id = "task-" + task.id;
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const n = document.createElement("span");
+    n.textContent = "задача " + (index + 1);
+    meta.appendChild(n);
+    const lvl = document.createElement("span");
+    lvl.textContent = "уровень " + task.block;
+    meta.appendChild(lvl);
+
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "решено";
+    badge.hidden = !passed[task.id];
+    badge.dataset.badge = task.id;
+    meta.appendChild(badge);
+
+    const h3 = document.createElement("h3");
+    h3.textContent = task.title;
+
+    const prompt = document.createElement("p");
+    prompt.className = "prompt";
+    prompt.innerHTML = task.prompt;
+
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.innerHTML = "<b>Подсказка:</b> " + task.hint;
+
+    const label = document.createElement("label");
+    label.className = "hint";
+    label.htmlFor = "sql-" + task.id;
+    label.textContent = "Твой запрос";
+
+    const ta = document.createElement("textarea");
+    ta.id = "sql-" + task.id;
+    ta.spellcheck = false;
+    ta.value = passed[task.id] ? task.ref : "";
+    ta.placeholder = "SELECT ...";
+
+    const out = document.createElement("div");
+    out.className = "out";
+
+    const boolRow = document.createElement("div");
+    boolRow.className = "row";
+
+    const runBtn = document.createElement("button");
+    runBtn.type = "button";
+    runBtn.textContent = "Выполнить";
+
+    const checkBtn = document.createElement("button");
+    checkBtn.type = "button";
+    checkBtn.className = "primary";
+    checkBtn.textContent = "Проверить";
+
+    boolRow.append(runBtn, checkBtn);
+
+    const det = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = "Решение и ожидаемый результат";
+    const body = document.createElement("div");
+    body.className = "body";
+    const pre = document.createElement("pre");
+    const codeEl = document.createElement("code");
+    codeEl.textContent = task.ref;
+    pre.appendChild(codeEl);
+    body.appendChild(pre);
+    const exp = expected[task.id];
+    if (exp) body.appendChild(tableNode(exp));
+    det.append(sum, body);
+
+    card.append(meta, h3, prompt, hint, label, ta, boolRow, out, det);
+
+    runBtn.addEventListener("click", () => {
+      clear(out);
+      let res;
+      try {
+        res = runQuery(ta.value);
+      } catch (e) {
+        out.appendChild(msg(String(e.message || e), "err"));
+        return;
+      }
+      if (!res) {
+        out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
+        return;
+      }
+      out.appendChild(tableNode(res));
+      out.appendChild(msg("Строк: " + res.values.length, "info"));
+    });
+
+    checkBtn.addEventListener("click", () => {
+      clear(out);
+      const want = expected[task.id];
+      let res;
+      try {
+        res = runQuery(ta.value);
+      } catch (e) {
+        out.appendChild(msg(String(e.message || e), "err"));
+        return;
+      }
+      if (!res || !res.values.length) {
+        out.appendChild(msg("Строк нет. Нужно " + want.values.length + ".", "err"));
+        return;
+      }
+      if (res.columns.length !== want.columns.length) {
+        out.appendChild(msg("Колонок " + res.columns.length + ", нужно " + want.columns.length + ".", "err"));
+        out.appendChild(tableNode(res));
+        return;
+      }
+      if (!sameRows(res.values, want.values, task.order)) {
+        const why = task.order
+          ? "Данные не совпали или не тот порядок строк."
+          : "Данные не совпали.";
+        out.appendChild(msg("Не сходится. " + why + " Строк у тебя " + res.values.length + ", нужно " + want.values.length + ".", "err"));
+        out.appendChild(tableNode(res));
+        return;
+      }
+      passed[task.id] = true;
+      saveProgress();
+      updateProgress();
+      badge.hidden = false;
+      card.classList.add("is-passed");
+      out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
+      out.appendChild(tableNode(res));
+    });
+
+    return card;
+  }
+
+  // ── сборка страницы ────────────────────────────────────────
+  function render() {
+    const frag = document.createDocumentFragment();
+    let idx = 0;
+
+    blocks.forEach(b => {
+      const list = tasks.filter(t => t.block === b.n);
+      if (!list.length) return;
+
+      const sec = document.createElement("section");
+      sec.className = "block";
+      const h2 = document.createElement("h2");
+      h2.textContent = b.n + ". " + b.title;
+      const know = document.createElement("p");
+      know.className = "know";
+      know.innerHTML = "Нужно знать: <b>" + b.know + "</b>";
+      sec.append(h2, know);
+      frag.appendChild(sec);
+
+      list.forEach(t => frag.appendChild(taskCard(t, idx++)));
+    });
+
+    clear(root);
+    root.appendChild(frag);
+    updateProgress();
+  }
+
+  // ── песочница ──────────────────────────────────────────────
+  function wireSandbox() {
+    const ta = document.getElementById("sb-sql");
+    const out = document.getElementById("sb-out");
+    document.querySelector('[data-run="sb"]').addEventListener("click", () => {
+      clear(out);
+      let res;
+      try {
+        res = runQuery(ta.value);
+      } catch (e) {
+        out.appendChild(msg(String(e.message || e), "err"));
+        return;
+      }
+      if (!res) {
+        out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
+        return;
+      }
+      out.appendChild(tableNode(res));
+      out.appendChild(msg("Строк: " + res.values.length, "info"));
+    });
+  }
+
+  document.getElementById("reset-db").addEventListener("click", () => {
+    db = newDb();
+    document.getElementById("sb-out").replaceChildren();
+  });
+
+  document.getElementById("reset-progress").addEventListener("click", () => {
+    if (!confirm("Сбросить отметки о решённых задачах?")) return;
+    passed = {};
+    saveProgress();
+    render();
+  });
+
+  // ── старт ──────────────────────────────────────────────────
+  initSqlJs({ locateFile: f => "vendor/" + f })
+    .then(lib => {
+      SQL = lib;
+      db = newDb();
+
+      // эталонные ответы считаем на чистой базе
+      const ref = newDb();
+      tasks.forEach(t => {
+        const res = ref.exec(t.ref);
+        expected[t.id] = res.length ? res[res.length - 1] : { columns: [], values: [] };
+      });
+      ref.close();
+
+      render();
+      wireSandbox();
+    })
+    .catch(err => {
+      root.innerHTML = '<p class="msg err">Не удалось загрузить движок SQL: ' + err + "</p>";
+    });
+})();
+</script>
+</body>
+</html>
