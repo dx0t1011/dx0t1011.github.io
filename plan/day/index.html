@@ -362,8 +362,15 @@
     color: var(--muted);
   }
 
-  nav.links { margin-top: 1.5rem; font-size: .85rem; }
+  nav.links {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1.2rem;
+    font-size: .85rem;
+  }
   nav.links a { color: var(--muted); }
+  nav.links a:hover { color: var(--ink); }
 
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -433,16 +440,24 @@
 
   // ── программа: очередь задач по маршруту ────────────────────
   const CURRICULUM = [
-    { title: "SQLZoo: SELECT basics и JOIN", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
-    { title: "SQLZoo: агрегаты и GROUP BY", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
-    { title: "SQLZoo: подзапросы и EXISTS", kind: "практика", min: 30, link: "https://sqlzoo.net/wiki/SQL_Tutorial" },
-    { title: "sql-ex.ru: 10 упражнений с проверкой", kind: "практика", min: 35, link: "https://sql-ex.ru/" },
-    { title: "PG Exercises: Simple SQL (разбор решений)", kind: "практика", min: 40, link: "https://pgexercises.com/" },
-    { title: "PG Exercises: Joins and subqueries", kind: "практика", min: 40, link: "https://pgexercises.com/" },
-    { title: "PG Exercises: Aggregation", kind: "практика", min: 40, link: "https://pgexercises.com/" },
-    { title: "PG Exercises: Window functions", kind: "практика", min: 45, link: "https://pgexercises.com/" },
-    { title: "DataLemur: 5 задач уровня интервью", kind: "практика", min: 35, link: "https://datalemur.com/questions" },
-    { title: "SQL Academy: тренажёр, JOIN и агрегаты", kind: "практика", min: 25, link: "https://sql-academy.org/ru/trainer" },
+    { title: "Урок 1: SELECT, WHERE, ORDER BY", kind: "урок", min: 20, link: "../../sql/#lesson-1" },
+    { title: "Задачи 1–2 блока 1", kind: "практика", min: 20, link: "../../sql/#task-t1" },
+    { title: "Урок 2: JOIN", kind: "урок", min: 20, link: "../../sql/#lesson-2" },
+    { title: "Задача 3: выручка по городам", kind: "практика", min: 25, link: "../../sql/#task-t3" },
+    { title: "Урок 3: GROUP BY и HAVING", kind: "урок", min: 20, link: "../../sql/#lesson-3" },
+    { title: "Задача 4: средний чек", kind: "практика", min: 25, link: "../../sql/#task-t4" },
+    { title: "Урок 4: подзапросы", kind: "урок", min: 25, link: "../../sql/#lesson-4" },
+    { title: "Задача 5: продажи дороже средней", kind: "практика", min: 20, link: "../../sql/#task-t5" },
+    { title: "Задача 6: аптеки без рецептурных продаж", kind: "практика", min: 25, link: "../../sql/#task-t6" },
+    { title: "Задача 7: аптеки выше средней выручки", kind: "практика", min: 25, link: "../../sql/#task-t7" },
+    { title: "Урок 5: WITH", kind: "урок", min: 25, link: "../../sql/#lesson-5" },
+    { title: "Задача 8: доля аптеки в выручке сети", kind: "практика", min: 30, link: "../../sql/#task-t8" },
+    { title: "Урок 6: оконные функции", kind: "урок", min: 25, link: "../../sql/#lesson-6" },
+    { title: "Задача 9: нумерация продаж", kind: "практика", min: 20, link: "../../sql/#task-t9" },
+    { title: "Задача 10: лучший день по аптеке", kind: "практика", min: 30, link: "../../sql/#task-t10" },
+    { title: "Урок 7: CASE, ROUND, деление", kind: "урок", min: 20, link: "../../sql/#lesson-7" },
+    { title: "Задача 11: доля рецептурной выручки", kind: "практика", min: 30, link: "../../sql/#task-t11" },
+    { title: "Урок 8: CREATE, ALTER, DROP", kind: "урок", min: 20, link: "../../sql/#lesson-8" },
     { title: "Learn Git Branching: основы", kind: "практика", min: 20, link: "https://learngitbranching.js.org/?locale=ru_RU" },
     { title: "Learn Git Branching: ветки и rebase", kind: "практика", min: 25, link: "https://learngitbranching.js.org/?locale=ru_RU" },
     { title: "Pro Git: глава 2 «Основы Git»", kind: "теория", min: 30, link: "https://git-scm.com/book/ru/v2" },
@@ -493,9 +508,9 @@
       const raw = localStorage.getItem(STORE);
       if (!raw) return initFresh();
       const s = JSON.parse(raw);
-      if (!s || ![1, 2, 3, 4].includes(s.version)) return initFresh();
+      if (!s || ![1, 2, 3, 4, 5].includes(s.version)) return initFresh();
       if (s.version === 1) migrateV2(s);
-      if (s.version < 4) migrateV4(s);
+      if (s.version !== 5) rebuildQueue(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -504,7 +519,7 @@
 
   function initFresh() {
     const s = {
-      version: 4,
+      version: 5,
       date: todayKey(),
       budget: 120,
       tasks: [
@@ -578,9 +593,9 @@
     save(s);
   }
 
-  // v4: очередь пересобрана под новый маршрут — SQLBolt и karpov убраны (пройдены/не подошли),
-  // вместо них SQLZoo, sql-ex, PG Exercises, DataLemur; 1С сжата до двух роликов
-  function migrateV4(s) {
+  // v5: очередь снова пересобрана — SQL идёт по нашему мини-курсу (/sql/),
+  // внешние тренажёры из ежедневной очереди убраны
+  function rebuildQueue(s) {
     const custom = s.tasks.filter(t => !/^c\d+$/.test(t.id));
     s.tasks = [
       ...CURRICULUM.map((t, i) => ({
@@ -589,7 +604,7 @@
       })),
       ...custom
     ];
-    s.version = 4;
+    s.version = 5;
     s.doneToday = 0;
     fill(s);
     save(s);
