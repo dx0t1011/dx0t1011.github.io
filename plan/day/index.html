@@ -494,8 +494,7 @@
       const s = JSON.parse(raw);
       if (!s || ![1, 2, 3, 4].includes(s.version)) return initFresh();
       if (s.version === 1) migrateV2(s);
-      if (s.version === 2) migrateV3(s);
-      if (s.version === 3) migrateV4(s);
+      if (s.version < 4) migrateV4(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -574,21 +573,6 @@
         });
       }
     });
-    fill(s);
-    save(s);
-  }
-
-  // v3: Mode переехал на ThoughtSpot (решения показаны сразу) — задачи заменены на Симулятор SQL
-  function migrateV3(s) {
-    const replaced = {
-      c5: { title: "Симулятор SQL (karpov): задачи 1–10", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" },
-      c13: { title: "Симулятор SQL (karpov): задачи 11–20", kind: "практика", min: 35, link: "https://karpov.courses/simulator-sql" }
-    };
-    for (const t of s.tasks) {
-      const n = replaced[t.id];
-      if (n) Object.assign(t, n);
-    }
-    s.version = 3;
     fill(s);
     save(s);
   }
