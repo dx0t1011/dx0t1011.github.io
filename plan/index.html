@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Маршрут обучения — SQL, 1С, данные</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<title>Маршрут обучения — данные и ML</title>
 <style>
   :root {
     --bg: #f7f4ee;
@@ -106,6 +106,7 @@
 
   [role="tabpanel"][hidden] { display: none; }
 
+  /* плашка плана на день */
   .daylink {
     display: grid;
     gap: .2rem;
@@ -119,7 +120,6 @@
   .daylink strong { font-size: .98rem; font-weight: 600; }
   .daylink span { font-size: .84rem; color: #cbc4b8; }
   .daylink:hover strong { color: #ffd9c9; }
-
 
   .panel-head {
     margin: 0 0 1rem;
@@ -189,7 +189,7 @@
   }
 
   /* план */
-  ol.plan { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+  ol.plan { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; grid-column: 1 / -1; }
 
   ol.plan > li {
     position: relative;
@@ -238,6 +238,45 @@
     color: var(--muted);
   }
 
+  /* группы и выводы */
+  .group-head {
+    grid-column: 1 / -1;
+    margin: 1.1rem 0 .1rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--serif);
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+  .group-head:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .group-head small {
+    display: block;
+    margin-top: .2rem;
+    font-family: var(--sans);
+    font-size: .78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .verdict {
+    grid-column: 1 / -1;
+    padding: 1.1rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+  }
+  .verdict h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .verdict p { margin: 0 0 .5rem; font-size: .93rem; color: var(--soft); }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict ul { margin: .3rem 0 .6rem; padding-left: 1.1rem; font-size: .92rem; color: var(--soft); }
+  .verdict li { margin-bottom: .25rem; }
+
+  .card .gives { font-size: .9rem; color: var(--soft); }
+  .card .gives b { color: var(--accent); font-weight: 600; }
+
   @media print {
     .tabs, .search { display: none; }
     [role="tabpanel"][hidden] { display: block; }
@@ -251,24 +290,25 @@
   <header>
     <h1>Маршрут обучения</h1>
     <p class="lead">
-      SQL, базы данных, 1С, данные и общее программирование. Цель — стажировка в Фармасофт
-      и рост до самостоятельного аналитика данных. Все материалы бесплатные.
+      Аналитика данных как основное направление, ML-инженерия как второе. SQL, статистика, Python, ML,
+      продакшн. Стажировка и первая работа — способ проверить знания, а не цель. Все материалы бесплатные.
     </p>
     <div class="stats">
-      <span><b>6</b> тем</span>
-      <span><b>24</b> материала</span>
-      <span><b>5</b> уровней плана</span>
-      <span>обновлено 04.12.2026</span>
+      <span><b>2</b> трека</span>
+      <span><b>23</b> материала</span>
+      <span><b>7</b> разделов</span>
+      <span>обновлено 07.12.2026</span>
     </div>
   </header>
 
-    <a class="daylink" href="day/">
-      <strong>План на каждый день →</strong>
-      <span>2 часа в день: задачи, видео дня, перенос несделанного и серия</span>
-    </a>
+  <a class="daylink" href="day/">
+    <strong>План на каждый день →</strong>
+    <span>Очередь задач, перенос несделанного, прогресс и серия</span>
+  </a>
 
   <div class="tabs" role="tablist" aria-label="Разделы">
-    <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true">План</button>
+    <button class="tab" role="tab" id="tab-goal" aria-controls="panel-goal" aria-selected="true">Цель</button>
+    <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">План</button>
     <button class="tab" role="tab" id="tab-courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">Курсы</button>
     <button class="tab" role="tab" id="tab-sql" aria-controls="panel-sql" aria-selected="false" tabindex="-1">SQL</button>
     <button class="tab" role="tab" id="tab-1c" aria-controls="panel-1c" aria-selected="false" tabindex="-1">1С</button>
@@ -281,96 +321,279 @@
 
   <main>
 
+    <!-- ЦЕЛЬ -->
+    <section role="tabpanel" id="panel-goal" aria-labelledby="tab-goal">
+      <h2 class="panel-head">Цель и что из неё следует</h2>
+      <div class="grid">
+
+        <article class="verdict">
+          <h3>Что было в первой версии плана</h3>
+          <p>
+            Первая версия (04.12) была написана под цель «стажировка в Фармасофт и рост до аналитика данных».
+            Цель переформулирована: знания в аналитике данных, вторым направлением — ML-инженерия.
+            Стажировка и первая работа — способ проверить знания на практике, а не цель сама по себе.
+            Фармасофт — один из вариантов входа, не единственный.
+          </p>
+        </article>
+
+        <article class="verdict">
+          <h3>Куда вёл старый план</h3>
+          <p>
+            К профилю junior-аналитика данных: SQL до оконных функций, Excel и Power Query, статистика,
+            визуализация, 1С, Git. Это цельный набор — но именно для аналитика.
+          </p>
+          <p>Для ML-инженерии в нём не хватало пяти вещей:</p>
+          <ul>
+            <li>Python как инженерия, а не как язык: pytest, пакеты, CLI, конфиги, git-flow.</li>
+            <li>Продакшн: Docker, API, мониторинг, трекинг экспериментов, версионирование данных.</li>
+            <li>Глубокое обучение: PyTorch в плане не было вообще.</li>
+            <li>Свои проекты вместо учебных датасетов с готовым ответом.</li>
+            <li>Граница роли: аналитик и ML-инженер — разные профессии, общий у них только фундамент.</li>
+          </ul>
+          <p>
+            Вывод: план закрывал «аналитику» и наполовину «ML». Ниже добавлен отдельный ML-трек;
+            первые недели не меняются, потому что база общая.
+          </p>
+        </article>
+
+        <article class="verdict">
+          <h3>Про 1С</h3>
+          <p>
+            Узкий, но быстрый вход в данные и в деньги: 1С-франчайзи, региональные системы, аналитика
+            на реальных базах. В резюме это читается как «аналитик БД», не как ML.
+          </p>
+          <p>
+            Решение: <b>1С не учим, 1С узнаём</b> — один ролик (~18 минут) и три вопроса в конце,
+            вкладка «1С». Курс по 1С открывать только когда появится повод: разговор с 1С-контуром или оффер.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
     <!-- ПЛАН -->
-    <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-      <h2 class="panel-head">Порядок прохождения</h2>
-      <ol class="plan">
-        <li>
-          <h3>Неделя 1 — база SQL и Git</h3>
-          <p>SQLBolt целиком (~3 часа), PG Exercises: Simple SQL и Joins (~4 часа), Learn Git Branching (~2 часа), Claude Platform 101 (1,5 часа).</p>
-          <p class="result"><b>Результат:</b> пишешь SELECT и JOIN без подсказок, понимаешь ветки и merge.</p>
-        </li>
-        <li>
-          <h3>Недели 2–3 — запросы посложнее и первый 1С</h3>
-          <p>PG Exercises: агрегаты, подзапросы, оконные функции. Mode SQL Tutorial: advanced. «1C:Enterprise First Step». ExcelIsFun: сводные таблицы и Power Query.</p>
-          <p class="result"><b>Результат:</b> оконные функции на автомате, первый скрипт на языке 1С, отчёт в Excel.</p>
-        </li>
-        <li>
-          <h3>Недели 4–6 — данные системно</h3>
-          <p>Data Science for Beginners (Microsoft, 20 уроков), ML for Beginners выборочно (регрессия, классификация, кластеризация), OneScript: 5–10 скриптов, «1С-разработчик с нуля» этапы 1–2.</p>
-          <p class="result"><b>Результат:</b> понимаешь полный цикл работы с данными, 1С не пугает.</p>
-        </li>
-        <li>
-          <h3>Месяцы 2–3 — инженерия и LLM</h3>
-          <p>Data Engineering Zoomcamp: модули 1–4 (Docker, оркестрация, хранилище, dbt). Claude Academy: «Building with the Claude API». Google ML Crash Course. CS50x — если чувствуешь дыры в фундаменте.</p>
-          <p class="result"><b>Результат:</b> умеешь собрать пайплайн данных, а не только запрос.</p>
-        </li>
-        <li>
-          <h3>Месяцы 4+ — глубина</h3>
-          <p>CMU 15-445 (внутренности СУБД), финальный проект Zoomcamp, CS50x до конца или специализация под выбранную роль.</p>
-          <p class="result"><b>Результат:</b> понимаешь, почему запрос медленный, на уровне движка.</p>
-        </li>
-      </ol>
+    <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" hidden>
+      <h2 class="panel-head">Порядок прохождения: два трека</h2>
+      <div class="grid">
+
+        <h3 class="group-head">A — аналитика данных <small>Основной трек. До первого артефакта идти одним, второй не подключать.</small></h3>
+        <ol class="plan">
+          <li>
+            <h3>Неделя 1 — SQL и первый ноутбук</h3>
+            <p>Симулятор SQL (karpov): задачи 1–40 (~4 часа). SQL Academy: SELECT и JOIN (~2 часа). Learn Git Branching (~2 часа). Kaggle: Python и Pandas (~6 часов).</p>
+            <p class="result"><b>Результат:</b> 40 решённых задач, первый ноутбук с pandas на своём датасете.</p>
+          </li>
+          <li>
+            <h3>Недели 2–3 — SQL до конца и данные</h3>
+            <p>Симулятор SQL до 150 задач с разбором ошибок. PG Exercises: агрегаты, подзапросы, оконные функции. Kaggle: Data Visualization и Data Cleaning. Data Science for Beginners: уроки 1–8.</p>
+            <p class="result"><b>Результат:</b> оконные функции без подсказок; one-pager — 3 графика, 3 вывода, 1 проверенная гипотеза.</p>
+          </li>
+          <li>
+            <h3>Недели 4–6 — статистика и отчёты</h3>
+            <p>Data Science for Beginners: уроки 9–20. ExcelIsFun: сводные таблицы, Power Query, SUMIFS (~8 часов). Google ML Crash Course: модули ML Models и Data. 1С: один ролик про платформу и конфигурацию (~20 минут) — не больше.</p>
+            <p class="result"><b>Результат:</b> понимаешь, почему такой график врёт; отчёт на реальных данных.</p>
+          </li>
+          <li>
+            <h3>Месяц 2 — практика и 1С</h3>
+            <p>Дашборд на реальных данных. 1С — только три вопроса из вкладки «1С», без курсов и без OneScript.</p>
+            <p class="result"><b>Результат:</b> 1С не пугает, и ни часа лишнего на него не потрачено.</p>
+          </li>
+          <li>
+            <h3>Месяцы 3–4 — инженерия данных</h3>
+            <p>Data Engineering Zoomcamp: модули 1–4 (Docker, оркестрация, хранилище, dbt). Claude Academy: «Building with the Claude API».</p>
+            <p class="result"><b>Результат:</b> умеешь собрать пайплайн данных, а не только запрос.</p>
+          </li>
+        </ol>
+
+        <h3 class="group-head">B — ML-инженерия <small>Второе направление. Подключается после недель 1–3 и идёт параллельно, а не вместо. Цепочка Microsoft: Data Science for Beginners → ML for Beginners → AI for Beginners, плюс Google ML Crash Course параллельно.</small></h3>
+        <ol class="plan">
+          <li>
+            <h3>Недели 4–6 — классический ML</h3>
+            <p>ML for Beginners: регрессия, классификация, кластеризация (уроки 1–12). Kaggle: Intro to ML, Intermediate ML, Feature Engineering (~10 часов). Google ML Crash Course целиком.</p>
+            <p class="result"><b>Результат:</b> знаешь, что делать с табличными данными — а это большинство реальных задач.</p>
+          </li>
+          <li>
+            <h3>Месяц 2 — модели и продакшн-минимум</h3>
+            <p>ML for Beginners до конца. MLOps Zoomcamp: модули 1–3 (MLflow, деплой, мониторинг).</p>
+            <p class="result"><b>Результат:</b> модель поднята как сервис, эксперименты отслеживаются, а не «где-то в ноутбуке».</p>
+          </li>
+          <li>
+            <h3>Месяцы 3–4 — система, а не скрипт</h3>
+            <p>MLOps Zoomcamp до конца и финальный проект на своём кейсе. Made With ML — проверка «так ли пишут в команде» (тесты, CI, версии данных).</p>
+            <p class="result"><b>Результат:</b> проект в портфолио, который другой человек запускает по README.</p>
+          </li>
+          <li>
+            <h3>Месяцы 5+ — глубина</h3>
+            <p>AI for Beginners → fast.ai → Karpathy Zero to Hero (в этом порядке: что такое сеть, как обучать, что внутри). Data Engineering Zoomcamp. HF LLM/Agents Course. CS229 или CMU 15-445 — по потребности.</p>
+            <p class="result"><b>Результат:</b> не боишься дебажить обучение и читать статьи; можешь собрать сервис вокруг модели.</p>
+          </li>
+        </ol>
+
+      </div>
     </section>
 
     <!-- КУРСЫ -->
     <section role="tabpanel" id="panel-courses" aria-labelledby="tab-courses" hidden>
-      <h2 class="panel-head">Курсы от вендоров и вузов</h2>
+      <h2 class="panel-head">Курсы: что брать и что каждый даёт</h2>
       <div class="grid">
 
         <article class="card card--wide">
-          <div class="meta"><span>Anthropic</span><span>9 часов</span><span>английский</span></div>
-          <h3>Claude Academy — Building with the Claude API</h3>
-          <p>67 уроков, 8 квизов: промптинг, tool use, RAG, агенты, MCP, продакшн-паттерны. Начинать с «Claude Platform 101» (13 уроков, 1,5 часа).</p>
-          <a href="https://academy.claude.com/all" target="_blank" rel="noopener">academy.claude.com/all</a>
+          <div class="meta"><span>как читать раздел</span></div>
+          <h3>Отбор</h3>
+          <p>Бесплатные или бесплатные по факту (регистрация), есть практика руками, материал не старше 2024 года. «Часы» — приблизительные, по опыту прохождения, а не по заявлению авторов. У каждого пункта сказано, чего курс не даёт: без этого список превращается в рекламу.</p>
+        </article>
+
+        <h3 class="group-head">A. Данные и аналитика — ядро <small>Если время только на три вещи: Симулятор SQL, Kaggle Learn, Data Science for Beginners.</small></h3>
+
+        <article class="card">
+          <div class="meta"><span>Kaggle</span><span>3–5 ч × 17</span><span>браузер</span></div>
+          <h3>Kaggle Learn</h3>
+          <p>Python, Pandas, визуализация, Intro to ML, Intermediate ML, Data Cleaning, Feature Engineering. Всё в браузере, сертификаты бесплатные.</p>
+          <p class="gives"><b>Даёт:</b> работающий pandas и sklearn на руках за неделю-две. <b>Не даёт:</b> глубины и инженерии.</p>
+          <a href="https://www.kaggle.com/learn" target="_blank" rel="noopener">kaggle.com/learn</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>Anthropic</span><span>Jupyter</span></div>
-          <h3>Prompt Engineering Interactive Tutorial</h3>
-          <p>Интерактивные упражнения по структуре промпта: роли, XML, префиллинг, защита от галлюцинаций.</p>
-          <a href="https://github.com/anthropics/prompt-eng-interactive-tutorial" target="_blank" rel="noopener">github.com/anthropics/prompt-eng-interactive-tutorial</a>
+          <div class="meta"><span>Аналитика</span><span>150 задач</span><span>PostgreSQL</span></div>
+          <h3>Симулятор SQL — karpov.courses</h3>
+          <p>PostgreSQL + Redash, бесплатно после регистрации. Не синтаксис, а рабочий день аналитика: бизнес-вопрос → запрос → гипотеза → дашборд.</p>
+          <p class="gives"><b>Даёт:</b> практику, ближайшую к реальной работе, по-русски. <b>Не даёт:</b> теории нормализации и внутренностей СУБД.</p>
+          <a href="https://karpov.courses/simulator-sql" target="_blank" rel="noopener">karpov.courses/simulator-sql</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>Anthropic</span><span>рецепты</span></div>
-          <h3>Claude Cookbooks</h3>
-          <p>Библиотека рабочих примеров с кодом: оценка, RAG, инструменты. Не курс, а справочник.</p>
-          <a href="https://github.com/anthropics/claude-cookbooks" target="_blank" rel="noopener">github.com/anthropics/claude-cookbooks</a>
+          <div class="meta"><span>SQL</span><span>курс + тренажёр</span><span>русский</span></div>
+          <h3>SQL Academy</h3>
+          <p>Интерактивный курс, тренажёр и песочница на реальной базе. JOIN и агрегаты до автоматизма без установки Postgres.</p>
+          <p class="gives"><b>Даёт:</b> теорию с проверкой. <b>Не даёт:</b> бизнес-контекста — он в симуляторе karpov.</p>
+          <a href="https://sql-academy.org/ru" target="_blank" rel="noopener">sql-academy.org/ru</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>Microsoft</span><span>20 уроков</span></div>
+          <div class="meta"><span>Microsoft</span><span>20 уроков</span><span>10 недель</span></div>
           <h3>Data Science for Beginners</h3>
-          <p>Статистика, вероятность, подготовка данных, визуализация, этика. 10 недель при спокойном темпе.</p>
+          <p>Статистика, вероятность, подготовка данных, визуализация, этика. Квизы до и после урока, задания с решениями.</p>
+          <p class="gives"><b>Даёт:</b> системную базу, которой нет в роликах. <b>Не даёт:</b> ML-моделей — это следующий курс.</p>
           <a href="https://github.com/microsoft/Data-Science-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/Data-Science-For-Beginners</a>
         </article>
 
         <article class="card">
-          <div class="meta"><span>Microsoft</span><span>26 уроков</span></div>
-          <h3>ML for Beginners</h3>
-          <p>Классический ML на scikit-learn: регрессия, классификация, кластеризация, NLP, прогнозирование.</p>
-          <a href="https://github.com/microsoft/ML-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/ML-For-Beginners</a>
-        </article>
-
-        <article class="card">
-          <div class="meta"><span>Microsoft</span><span>24 урока</span></div>
-          <h3>AI for Beginners</h3>
-          <p>Нейросети, компьютерное зрение, NLP, этика ИИ. Дальше — Generative AI for Beginners и AI Agents for Beginners.</p>
-          <a href="https://github.com/microsoft/AI-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/AI-For-Beginners</a>
-        </article>
-
-        <article class="card">
-          <div class="meta"><span>Google</span><span>~20 часов</span></div>
+          <div class="meta"><span>Google</span><span>~20 часов</span><span>интерактив</span></div>
           <h3>Machine Learning Crash Course</h3>
-          <p>12 модулей с интерактивными упражнениями. Практичнее большинства платных курсов.</p>
+          <p>12 модулей с визуализациями в браузере. Версия 2025–2026 переписана: добавлены модуль про LLM и модуль про Production ML Systems.</p>
+          <p class="gives"><b>Даёт:</b> как ML работает внутри и как живёт в проде. <b>Не даёт:</b> проектов в портфолио.</p>
           <a href="https://developers.google.com/machine-learning/crash-course" target="_blank" rel="noopener">developers.google.com/machine-learning/crash-course</a>
         </article>
 
         <article class="card">
+          <div class="meta"><span>ВШЭ + Яндекс</span><span>справочник</span><span>русский</span></div>
+          <h3>Хендбук по математике для анализа данных</h3>
+          <p>Линейная алгебра, производные, вероятность — в объёме ML, без семестрового вузовского курса.</p>
+          <p class="gives"><b>Даёт:</b> язык формул. <b>Не даёт:</b> ничего, если читать заранее «на всякий случай» — брать точечно, когда спотыкаешься.</p>
+          <a href="https://contest.yandex.ru/tracks/math/" target="_blank" rel="noopener">contest.yandex.ru/tracks/math</a>
+        </article>
+
+        <h3 class="group-head">B. ML — второе направление <small>Порядок: Data Science for Beginners → ML for Beginners → AI for Beginners. Тот самый «продолжение», о котором спрашивал.</small></h3>
+
+        <article class="card card--wide">
+          <div class="meta"><span>Microsoft</span><span>26 уроков</span><span>52 квиза</span><span>12 недель</span></div>
+          <h3>ML for Beginners — это и есть продолжение Data Science for Beginners</h3>
+          <p>Классический ML на scikit-learn: регрессия, классификация, кластеризация, NLP, прогнозирование, RL. Проект в конце каждого блока.</p>
+          <p class="gives"><b>Даёт:</b> полный классический ML с кодом в руках — после него знаешь, что делать с табличными данными. <b>Не даёт:</b> глубокого обучения и продакшна.</p>
+          <a href="https://github.com/microsoft/ML-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/ML-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>24 урока</span><span>PyTorch / TF</span></div>
+          <h3>AI for Beginners</h3>
+          <p>Нейросети, компьютерное зрение, NLP, этика ИИ, лабы на PyTorch и TensorFlow. Дальше — Generative AI for Beginners и AI Agents for Beginners.</p>
+          <p class="gives"><b>Даёт:</b> переход от «модель на таблице» к сетям. <b>Не даёт:</b> глубины — за ней в fast.ai.</p>
+          <a href="https://github.com/microsoft/AI-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/AI-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>fast.ai</span><span>7 недель</span><span>PyTorch</span></div>
+          <h3>Practical Deep Learning for Coders</h3>
+          <p>Код-первым подходом: работающая модель на реальных данных с первого урока, объяснение — потом.</p>
+          <p class="gives"><b>Даёт:</b> лучшее соотношение «время → умение обучать сеть». <b>Не даёт:</b> теории, достаточной для интервью.</p>
+          <a href="https://course.fast.ai/" target="_blank" rel="noopener">course.fast.ai</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Karpathy</span><span>видео + код</span></div>
+          <h3>Neural Networks: Zero to Hero</h3>
+          <p>Собираешь backprop, micrograd и мини-GPT с нуля на чистом Python.</p>
+          <p class="gives"><b>Даёт:</b> понимание, что происходит внутри обучения. После него дебаг обучения и чтение статей — возможны.</p>
+          <a href="https://karpathy.ai/zero-to-hero.html" target="_blank" rel="noopener">karpathy.ai/zero-to-hero.html</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Stanford / MIT</span><span>теория</span><span>не первым</span></div>
+          <h3>CS229 / 6.S191</h3>
+          <p>Формальная база: оптимизация, вероятностные модели. Язык, на котором говорят на ML-интервью.</p>
+          <p class="gives"><b>Даёт:</b> теорию для собеседований. <b>Не даёт:</b> ничего без проектов — сертификат без них не читается.</p>
+          <a href="https://introtodeeplearning.com/" target="_blank" rel="noopener">introtodeeplearning.com</a>
+        </article>
+
+        <h3 class="group-head">C. ML-инженерия — то, чем ML eng отличается от «сделал ноутбук»</h3>
+
+        <article class="card card--wide">
+          <div class="meta"><span>DataTalks.Club</span><span>6 модулей</span><span>46 уроков</span><span>лучшее для ML eng</span></div>
+          <h3>MLOps Zoomcamp</h3>
+          <p>MLflow (трекинг экспериментов), деплой через Flask, мониторинг через Evidently, инфраструктура через Terraform, оркестрация. Сквозной пример на NY Taxi, финальный проект — свой сервис.</p>
+          <p class="gives"><b>Даёт:</b> ровно те инструменты, что стоят в вакансиях ML-инженера, и систему в портфолио. <b>Не даёт:</b> проверки домашних заданий и живого ревью вне активной когорты — дисциплина на тебе.</p>
+          <a href="https://datatalks.club/courses/mlops-zoomcamp" target="_blank" rel="noopener">datatalks.club/courses/mlops-zoomcamp</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Made With ML</span><span>практика</span></div>
+          <h3>Made With ML (Goku Mohandas)</h3>
+          <p>Design → Develop → Deploy → Iterate: тесты, версионирование данных, CI/CD, fine-tuning LLM, данные-центричный подход.</p>
+          <p class="gives"><b>Даёт:</b> как ML-код выглядит в команде. Самый близкий к рабочей реальности бесплатный материал.</p>
+          <a href="https://madewithml.com/" target="_blank" rel="noopener">madewithml.com</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>DataTalks.Club</span><span>10 недель</span></div>
+          <h3>Data Engineering Zoomcamp</h3>
+          <p>Docker и Terraform, оркестрация (Kestra/Airflow), BigQuery, dbt, batch на Spark, streaming на Kafka.</p>
+          <p class="gives"><b>Даёт:</b> умение довезти данные до модели; на собеседованиях про это спрашивают чаще, чем про архитектуры сетей.</p>
+          <a href="https://github.com/DataTalksClub/data-engineering-zoomcamp" target="_blank" rel="noopener">github.com/DataTalksClub/data-engineering-zoomcamp</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Hugging Face</span><span>сертификат</span><span>LLM</span></div>
+          <h3>LLM Course и AI Agents Course</h3>
+          <p>transformers, fine-tuning, smolagents / LangGraph / LlamaIndex. Сертификат при сдаче финального задания.</p>
+          <p class="gives"><b>Даёт:</b> практику на LLM без своей GPU и понимание, как устроен агент изнутри, а не через промпты в чате.</p>
+          <a href="https://huggingface.co/learn" target="_blank" rel="noopener">huggingface.co/learn</a>
+        </article>
+
+        <h3 class="group-head">D. 1С — узнаём, а не учим <small>Полтора часа максимум. Курс по 1С открывать только когда появится повод.</small></h3>
+
+        <article class="card">
+          <div class="meta"><span>смотреть</span><span>~18 минут</span></div>
+          <h3>Первое видео плейлиста «Основы 1С 8.3 для начинающих»</h3>
+          <p>Платформа, конфигурация, информационная база, установка учебной версии. Смотреть, а не повторять.</p>
+          <p class="gives"><b>Даёт:</b> понимание, как устроена 1С, за один ролик. <b>Не даёт:</b> навыка разработки — и не должно.</p>
+          <a href="https://www.youtube.com/playlist?list=PLJ5kwji6NVSdMzjx0AQ_68Ay5E8ucz_vu" target="_blank" rel="noopener">плейлист «Основы 1С 8.3»</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>опция</span><span>4–6 часов</span><span>Stepik</span></div>
+          <h3>«1С с нуля. Первые шаги в программировании»</h3>
+          <p>14 уроков, бесплатно, 83 отзыва, рейтинг 5.0. Справочник, документ, регистр и отчёт руками на примере кофейни.</p>
+          <p class="gives"><b>Когда:</b> только если 1С-контур стал приоритетом. «На всякий случай» — не открывать.</p>
+          <a href="https://stepik.org/course/279107/promo" target="_blank" rel="noopener">stepik.org/course/279107</a>
+        </article>
+
+        <h3 class="group-head">E. Фундамент и инструменты</h3>
+
+        <article class="card">
           <div class="meta"><span>Harvard</span><span>100+ часов</span></div>
-          <h3>CS50x 2026</h3>
-          <p>Алгоритмы, структуры данных, C, Python, SQL, веб. С задачами и автопроверкой. Лучший фундамент, но это долго.</p>
+          <h3>CS50x</h3>
+          <p>Алгоритмы, структуры данных, C, Python, SQL, веб, с автопроверкой задач.</p>
+          <p class="gives"><b>Даёт:</b> лучший фундамент в мире. <b>Когда:</b> только если чувствуешь дыры в базе — иначе это год вместо проекта.</p>
           <a href="https://cs50.harvard.edu/x/" target="_blank" rel="noopener">cs50.harvard.edu/x</a>
         </article>
 
@@ -381,11 +604,36 @@
           <a href="https://cs50.harvard.edu/python/" target="_blank" rel="noopener">cs50.harvard.edu/python</a>
         </article>
 
-        <article class="card card--wide">
-          <div class="meta"><span>DataTalks.Club</span><span>10 недель</span><span>лучшее для данных</span></div>
-          <h3>Data Engineering Zoomcamp 2026</h3>
-          <p>Docker и Terraform, оркестрация, хранилище, dbt, batch на Spark, streaming на Kafka, финальный проект. Бесплатно, с ревью проектов сообществом.</p>
-          <a href="https://datatalks.club/docs/courses/data-engineering-zoomcamp/" target="_blank" rel="noopener">datatalks.club — Zoomcamp</a>
+        <article class="card">
+          <div class="meta"><span>Git</span><span>книга + тренажёр</span></div>
+          <h3>Pro Git + Learn Git Branching</h3>
+          <p>Первые три главы книги на русском и визуальный тренажёр ветвления.</p>
+          <p class="gives"><b>Даёт:</b> 90 % повседневной работы с Git за вечер-два.</p>
+          <a href="https://git-scm.com/book/ru/v2" target="_blank" rel="noopener">git-scm.com/book/ru/v2</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Anthropic</span><span>10,5 часов</span></div>
+          <h3>Claude Academy</h3>
+          <p>«Claude Platform 101» (13 уроков) и «Building with the Claude API» (67 уроков: tool use, RAG, агенты, MCP).</p>
+          <p class="gives"><b>Даёт:</b> LLM-грамотность — она есть в вакансиях. <b>Когда:</b> после ML, а не до: это дифференциатор, а не основной навык.</p>
+          <a href="https://academy.claude.com/all" target="_blank" rel="noopener">academy.claude.com/all</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>CMU</span><span>позже</span></div>
+          <h3>15-445 (Andy Pavlo)</h3>
+          <p>Как устроена СУБД изнутри: страницы, индексы, буферы, транзакции, WAL.</p>
+          <p class="gives"><b>Даёт:</b> понимание, почему запрос медленный, на уровне движка. <b>Когда:</b> когда SQL уже рабочий инструмент.</p>
+          <a href="https://15445.courses.cs.cmu.edu/" target="_blank" rel="noopener">15445.courses.cs.cmu.edu</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Яндекс</span><span>сезонно</span><span>рейтинг</span></div>
+          <h3>Тренировки по ML</h3>
+          <p>Бесплатные интенсивы с задачами и рейтингом; лучшие участники получают приглашение на стажировку.</p>
+          <p class="gives"><b>Даёт:</b> внешний стресс-тест — показывают, где ты относительно рынка, а не относительно себя.</p>
+          <a href="https://yandex.ru/yaintern/training" target="_blank" rel="noopener">yandex.ru/yaintern/training</a>
         </article>
 
       </div>
@@ -395,6 +643,20 @@
     <section role="tabpanel" id="panel-sql" aria-labelledby="tab-sql" hidden>
       <h2 class="panel-head">SQL и базы данных</h2>
       <div class="grid">
+
+        <article class="card card--wide">
+          <div class="meta"><span>основное</span><span>150 задач</span><span>русский</span></div>
+          <h3>Симулятор SQL — karpov.courses</h3>
+          <p>PostgreSQL + Redash, бесплатно после регистрации. Задачи построены как рабочие кейсы: вопрос бизнеса → запрос → проверка гипотезы → дашборд. Заменяет Mode SQL Tutorial для русскоязычного старта.</p>
+          <a href="https://karpov.courses/simulator-sql" target="_blank" rel="noopener">karpov.courses/simulator-sql</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>теория + практика</span><span>русский</span></div>
+          <h3>SQL Academy</h3>
+          <p>Интерактивный курс, тренажёр и песочница на реальной базе. JOIN и агрегаты до автоматизма без установки Postgres.</p>
+          <a href="https://sql-academy.org/ru" target="_blank" rel="noopener">sql-academy.org/ru</a>
+        </article>
 
         <article class="card">
           <div class="meta"><span>теория</span><span>английский</span></div>
@@ -453,45 +715,54 @@
 
     <!-- 1С -->
     <section role="tabpanel" id="panel-1c" aria-labelledby="tab-1c" hidden>
-      <h2 class="panel-head">1С:Предприятие</h2>
+      <h2 class="panel-head">1С — узнаём, а не учим</h2>
       <div class="grid">
 
+        <article class="card card--wide">
+          <div class="meta"><span>правило</span><span>полтора часа максимум</span></div>
+          <h3>Сколько времени на 1С</h3>
+          <p>Один ролик (~18 минут) и три вопроса в конце. Пока нет повода — разговора с 1С-контуром или оффера — курс по 1С не открываем вообще. Из плана убраны OneScript, официальные курсы и «1С-разработчик с нуля»: это недели, которые ничего не дают ни аналитике, ни ML.</p>
+        </article>
+
         <article class="card">
-          <div class="meta"><span>официально</span><span>бесплатно</span></div>
-          <h3>1C:Enterprise Learning Center</h3>
-          <p>«First Step» для новичков и «Development Basics» для младших разработчиков: объекты платформы, архитектура, реальные сценарии.</p>
+          <div class="meta"><span>смотреть</span><span>~18 минут</span><span>основное</span></div>
+          <h3>Первое видео плейлиста «Основы 1С 8.3 для начинающих»</h3>
+          <p>Платформа, конфигурация, информационная база, установка учебной версии. Смотреть, а не повторять за автором.</p>
+          <p class="gives"><b>Даёт:</b> можешь объяснить, чем платформа отличается от конфигурации и базы, и не выглядишь человеком, который 1С не открывал.</p>
+          <a href="https://www.youtube.com/playlist?list=PLJ5kwji6NVSdMzjx0AQ_68Ay5E8ucz_vu" target="_blank" rel="noopener">плейлист — Основы 1С 8.3 для начинающих</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>если предстоит разговор</span><span>+40 минут</span></div>
+          <h3>Ещё 2–3 видео оттуда же</h3>
+          <p>Справочники, документы, запрос. Итого около часа вместо недель.</p>
+          <p class="gives"><b>Даёт:</b> понимание, что такое ссылка и реквизит и где в коде лежит текст запроса — то, что спросят на входе.</p>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>опция</span><span>4–6 часов</span><span>Stepik</span></div>
+          <h3>«1С с нуля. Первые шаги в программировании»</h3>
+          <p>14 уроков, бесплатно, 83 отзыва, рейтинг 5.0. Справочник, документ, регистр и отчёт руками на примере маленькой кофейни.</p>
+          <p class="gives"><b>Когда:</b> только если 1С-контур стал приоритетом. «На всякий случай» — не открывать.</p>
+          <a href="https://stepik.org/course/279107/promo" target="_blank" rel="noopener">stepik.org/course/279107</a>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>проверка</span><span>10 минут</span></div>
+          <h3>Три вопроса — и 1С закрыт</h3>
+          <ul class="rules">
+            <li>Чем платформа отличается от конфигурации и от информационной базы?</li>
+            <li>Почему данные в 1С «ссылочные» и что такое реквизит?</li>
+            <li>Где в коде лежит текст запроса к базе?</li>
+          </ul>
+          <p>Ответил на все три — 1С закрыт. Не ответил — пересмотри тот ролик, а не проходи курс.</p>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>если понадобится всерьёз</span></div>
+          <h3>Полный путь, когда будет повод</h3>
+          <p>Официальные курсы 1C:Enterprise Learning Center и роадмап «1С-разработчик с нуля» на Habr. Сейчас — ссылки на будущее, не задача.</p>
           <a href="https://1c-dn.com/learning/" target="_blank" rel="noopener">1c-dn.com/learning</a>
-        </article>
-
-        <article class="card">
-          <div class="meta"><span>русский</span><span>роадмап</span></div>
-          <h3>«1С-разработчик с нуля» на Habr</h3>
-          <p>Программа только из бесплатных курсов, обновлена в феврале 2026. Автор — практикующий разработчик.</p>
-          <a href="https://habr.com/ru/articles/881246/" target="_blank" rel="noopener">habr.com/ru/articles/881246</a>
-        </article>
-
-        <article class="card">
-          <div class="meta"><span>проба</span><span>7 дней</span></div>
-          <h3>Тест-драйв профессии 1С-программист</h3>
-          <p>12 видеоуроков и 3 практики: установка, справочники, документы. Быстро понять, нравится ли вообще.</p>
-          <a href="https://learn.rarus.ru/courses/19776/" target="_blank" rel="noopener">learn.rarus.ru/courses/19776</a>
-        </article>
-
-        <article class="card card--wide">
-          <div class="meta"><span>практика</span><span>без лицензии</span><span>важное</span></div>
-          <h3>OneScript — язык 1С без платформы</h3>
-          <p>Независимая реализация виртуальной машины 1С: платформа не нужна, работает на macOS и Linux. Позволяет писать код на языке 1С каждый день, а не раз в жизни в конфигураторе.</p>
-          <a href="https://github.com/1Script/OneScript" target="_blank" rel="noopener">github.com/1Script/OneScript</a>
-        </article>
-
-        <article class="card card--wide">
-          <div class="meta"><span>минимум</span></div>
-          <h3>Что понимать перед стартом</h3>
-          <p>
-            Чем отличаются платформа, конфигурация и база данных · конфигуратор · справочники, документы,
-            регистры накопления и сведений · отчёты на СКД · как читается код (Процедура, Функция, Если, Запрос.Текст) ·
-            что такое ссылка и реквизит и почему данные в 1С ссылочные.
-          </p>
         </article>
 
       </div>
@@ -580,13 +851,6 @@
           <a href="https://github.com/DataTalksClub/data-engineering-zoomcamp" target="_blank" rel="noopener">github.com/DataTalksClub/data-engineering-zoomcamp</a>
         </article>
 
-        <article class="card">
-          <div class="meta"><span>1С</span><span>репозиторий</span></div>
-          <h3>OneScript</h3>
-          <p>Ставится локально, запускаешь скрипты на языке 1С. Плюс куча библиотек в той же экосистеме.</p>
-          <a href="https://github.com/1Script/OneScript" target="_blank" rel="noopener">github.com/1Script/OneScript</a>
-        </article>
-
       </div>
     </section>
 
@@ -602,7 +866,9 @@
             <li>Подборки «Топ-10 библиотек Python для Data Science» — контент для охватов, знаний нет.</li>
             <li>«Data Science за 3 месяца с гарантией трудоустройства» — гарантий не бывает.</li>
             <li>Видео, где автор не пишет код при тебе: только слайды и «в продакшне обычно делают так».</li>
-            <li>Туториалы старше 2023 года: `pd.append`, sklearn без Pipeline — учит плохому.</li>
+            <li>Туториалы старше 2023 года: `pd.append`, sklearn без Pipeline, TensorFlow 1.x — учит плохому.</li>
+            <li>«ML-инженерия» как список инструментов без проекта: если курс кончается обзором MLflow и Kubernetes, а не работающим сервисом — это обзор.</li>
+            <li>Платные курсы, где единственная практика — тесты после лекций.</li>
           </ul>
         </article>
 
@@ -614,6 +880,7 @@
             <li>Раз в неделю — одна страница заметок своими словами: что понял, что осталось непонятным.</li>
             <li>Каждые две недели — артефакт на показ: запрос, отчёт, скрипт. Хоть другу, хоть в репозиторий.</li>
             <li>Если не можешь объяснить, зачем нужен индекс — курс просмотрен, а не пройден.</li>
+            <li>Для ML: если модель не запускается у другого человека по README — проект не закончен.</li>
           </ul>
         </article>
       </div>
@@ -622,7 +889,7 @@
   </main>
 
   <footer>
-    Маршрут обучения · Хруслов Михаил · обновлено 04.12.2026 · все материалы бесплатные
+    Маршрут обучения · Хруслов Михаил · обновлено 07.12.2026 · все материалы бесплатные
   </footer>
 
 </div>
