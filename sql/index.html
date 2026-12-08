@@ -335,7 +335,7 @@
 
   textarea {
     width: 100%;
-    min-height: 5.4rem;
+    min-height: 9.8rem;
     resize: vertical;
     padding: .7rem .85rem;
     font: 400 .86rem/1.55 var(--mono);
@@ -351,6 +351,65 @@
     outline-offset: 2px;
     border-color: transparent;
   }
+
+  /* ── редактор с подсветкой синтаксиса ── */
+  .editor { position: relative; }
+
+  .editor .hl,
+  .editor textarea {
+    width: 100%;
+    margin: 0;
+    padding: .7rem .85rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font: 400 .86rem/1.55 var(--mono);
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    box-sizing: border-box;
+  }
+
+  .editor .hl {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: #fff;
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .editor .hl code { background: none; padding: 0; font: inherit; color: inherit; }
+
+  .editor textarea {
+    position: relative;
+    display: block;
+    min-height: 9.8rem;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--ink);
+    background: transparent;
+    border-color: var(--line);
+  }
+
+  .editor textarea::placeholder {
+    color: var(--muted);
+    -webkit-text-fill-color: var(--muted);
+  }
+
+  .editor textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: transparent;
+  }
+
+  .hl-kw { color: #2b6f9d; }
+  .hl-fn { color: #2f8fb0; }
+  .hl-str { color: #5f7f4a; }
+  .hl-num { color: #8a5a2b; }
+  .hl-com { color: #8a8f8b; font-style: italic; }
 
   .row {
     display: flex;
@@ -530,7 +589,10 @@
   <div class="task sandbox">
     <p class="prompt">Любой запрос к базе: посмотреть данные, потрогать функции, проверить идею.</p>
     <label for="sb-sql" class="hint">Запрос</label>
-    <textarea id="sb-sql" spellcheck="false" placeholder="SELECT * FROM sale LIMIT 5;">SELECT * FROM sale;</textarea>
+    <div class="editor" id="sb-editor">
+      <pre class="hl" aria-hidden="true"><code></code></pre>
+      <textarea id="sb-sql" spellcheck="false" placeholder="SELECT * FROM sale LIMIT 5;">SELECT * FROM sale;</textarea>
+    </div>
     <div class="row">
       <button type="button" class="primary" data-run="sb">Выполнить</button>
     </div>
@@ -763,6 +825,70 @@
     return box;
   }
 
+  // ── подсветка SQL ─────────────────────────────────────────
+  const SQL_KEYWORDS = new Set(("SELECT FROM WHERE JOIN INNER LEFT RIGHT FULL OUTER ON GROUP BY " +
+    "HAVING ORDER LIMIT OFFSET AS AND OR NOT IN IS NULL EXISTS WITH CASE WHEN THEN ELSE END " +
+    "DISTINCT UNION ALL BETWEEN LIKE ASC DESC CROSS CREATE TABLE ALTER ADD COLUMN DROP RENAME TO " +
+    "DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT USING OVER PARTITION").split(" "));
+
+  const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK COALESCE CAST ABS " +
+    "LENGTH SUBSTR UPPER LOWER STRFTIME").split(" "));
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function highlightSql(sql) {
+    const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(sql)) !== null) {
+      out += escapeHtml(sql.slice(last, m.index));
+      const text = m[0];
+      if (m[1]) {
+        out += '<span class="hl-com">' + escapeHtml(text) + "</span>";
+      } else if (m[2]) {
+        out += '<span class="hl-str">' + escapeHtml(text) + "</span>";
+      } else if (m[3]) {
+        out += '<span class="hl-num">' + escapeHtml(text) + "</span>";
+      } else {
+        const up = text.toUpperCase();
+        if (SQL_KEYWORDS.has(up)) out += '<span class="hl-kw">' + escapeHtml(text) + "</span>";
+        else if (SQL_FUNCS.has(up)) out += '<span class="hl-fn">' + escapeHtml(text) + "</span>";
+        else out += escapeHtml(text);
+      }
+      last = m.index + text.length;
+    }
+    out += escapeHtml(sql.slice(last));
+    return out + "\n";
+  }
+
+  function wireEditor(ta, pre) {
+    const code = pre.querySelector("code");
+
+    function sync() {
+      code.innerHTML = highlightSql(ta.value);
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+    }
+
+    ta.addEventListener("input", sync);
+    ta.addEventListener("scroll", () => {
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+    });
+    ta.addEventListener("keydown", e => {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      const start = ta.selectionStart, end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + "  " + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + 2;
+      sync();
+    });
+
+    sync();
+    return sync;
+  }
+
   // ── данные рядом с задачей ────────────────────────────────
   function tablesUsedBy(sql) {
     return TABLE_ORDER.filter(t => new RegExp("\\b" + t + "\\b").test(sql));
@@ -831,6 +957,15 @@
     ta.value = passed[task.id] ? task.ref : "";
     ta.placeholder = "SELECT ...";
 
+    const editor = document.createElement("div");
+    editor.className = "editor";
+    const hlPre = document.createElement("pre");
+    hlPre.className = "hl";
+    hlPre.setAttribute("aria-hidden", "true");
+    hlPre.appendChild(document.createElement("code"));
+    editor.append(hlPre, ta);
+    const syncHl = () => wireEditor(ta, hlPre);
+
     const out = document.createElement("div");
     out.className = "out";
 
@@ -873,7 +1008,8 @@
 
     card.append(meta, h3, prompt, hint);
     if (data) card.appendChild(data);
-    card.append(label, ta, boolRow, out, det);
+    card.append(label, editor, boolRow, out, det);
+    syncHl();
 
     runBtn.addEventListener("click", () => {
       clear(out);
@@ -965,6 +1101,8 @@
   function wireSandbox() {
     const ta = document.getElementById("sb-sql");
     const out = document.getElementById("sb-out");
+    wireEditor(ta, document.querySelector("#sb-editor .hl"));
+
     document.querySelector('[data-run="sb"]').addEventListener("click", () => {
       clear(out);
       let res;
