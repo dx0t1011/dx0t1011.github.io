@@ -655,6 +655,28 @@
     <p style="margin:.3rem 0 0; font-size:.83rem; color:var(--muted)">
       Выручка строки = <code>qty * price</code>. Строка 8 — декабрь: во всё, что «за ноябрь», не входит.
     </p>
+
+    <h3>import_sale <span>— грязный импорт: даты в двух форматах, пробелы, числа текстом, NULL</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>sold_at</th><th>pharmacy</th><th>drug</th><th>qty</th><th>price</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>2026-11-03</td><td>Аптека №1</td><td>Аспирин</td><td>2</td><td>150</td></tr>
+          <tr><td>2</td><td>03.11.2026</td><td>" Аптека №1 "</td><td>Аспирин</td><td>1</td><td>800</td></tr>
+          <tr><td>3</td><td>2026-11-07</td><td>Аптека №2</td><td>Аспирин</td><td>5</td><td>150</td></tr>
+          <tr><td>4</td><td>2026-11-12</td><td>Аптека №3</td><td>Инсулин</td><td>1</td><td>2 500</td></tr>
+          <tr><td>5</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>NULL</td><td>900</td></tr>
+          <tr><td>6</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>3</td><td>900</td></tr>
+          <tr><td>7</td><td>2026-11-24</td><td>Аптека №2</td><td>Инсулин</td><td>1</td><td>2500</td></tr>
+          <tr><td>8</td><td>2026-12-02</td><td>Аптека №1</td><td>Аспирин</td><td>1</td><td>150</td></tr>
+          <tr><td>9</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>3</td><td>900</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:.3rem 0 0; font-size:.83rem; color:var(--muted)">
+      Это не «правильная» таблица, а то, что пришло из файла: <code>qty</code> и <code>price</code> — текст, у строки 5 нет количества,
+      строки 6 и 9 дублируются, у строки 2 дата другого формата, у названий аптек лишние пробелы.
+    </p>
   </div>
 
   <h2>Песочница</h2>
@@ -695,7 +717,7 @@
   const expected = {};          // id -> {columns, values}
   const lessonResults = {};     // "n-i" -> {columns, values} | {error}
   const schemaData = {};        // таблица -> {columns, values}
-  const TABLE_ORDER = ["pharmacy", "drug", "sale"];
+  const TABLE_ORDER = ["pharmacy", "drug", "sale", "import_sale"];
   let state = loadState();
 
   const root = document.getElementById("tasks-root");
@@ -1055,7 +1077,7 @@
     const sbody = el("div", "body");
     if (task.ref) {
       const block = el("div", "sqlblock");
-      block.append(el("span", "sqlblock-label", "Решение"));
+      block.append(el("span", "sqlblock-label", kind === "choice" ? "Запрос из условия" : "Решение"));
       const pre = document.createElement("pre");
       const codeEl = document.createElement("code");
       codeEl.textContent = task.ref;
@@ -1455,8 +1477,17 @@
       const ref = newDb();
       tasks.forEach(t => {
         if (!t.ref) return;
-        const res = ref.exec(t.ref);
-        expected[t.id] = res.length ? res[res.length - 1] : { columns: [], values: [] };
+        // scratch-задачи меняют схему, поэтому эталон считается на чистой базе
+        const d = t.scratch ? newDb() : ref;
+        try {
+          const res = d.exec(t.ref);
+          expected[t.id] = res.length ? res[res.length - 1] : { columns: [], values: [] };
+        } catch (e) {
+          console.error("expected failed", t.id, e);
+          expected[t.id] = { columns: [], values: [] };
+        } finally {
+          if (t.scratch) d.close();
+        }
       });
       ref.close();
 

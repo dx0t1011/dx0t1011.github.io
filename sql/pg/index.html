@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postgres-тренировка — аптечная сеть</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap">
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --surface: #fffdf9;
+    --ink: #141210;
+    --soft: #2c2823;
+    --muted: #6b665e;
+    --accent: #b8431c;
+    --accent-soft: #e85d2f;
+    --line: rgb(20 18 16 / 14%);
+    --ok: #2f7d52;
+    --ok-bg: #e7f2ea;
+    --err: #a3301a;
+    --err-bg: #fbeee9;
+    --radius: 18px;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem 4rem;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  header { margin-bottom: 1.5rem; }
+
+  h1 {
+    margin: 0 0 .4rem;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.7rem, 1rem + 2.2vw, 2.4rem);
+    letter-spacing: -.02em;
+    line-height: 1.05;
+  }
+
+  .lead { margin: 0; color: var(--muted); max-width: 66ch; font-size: .95rem; }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.2rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: .9rem;
+    border-top: 1px solid var(--line);
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .top b { color: var(--accent); font-weight: 600; }
+
+  .warn {
+    margin: 0 0 1.5rem;
+    padding: .85rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 14px;
+    font-size: .88rem;
+    color: var(--soft);
+  }
+
+  h2 {
+    margin: 2rem 0 .7rem;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.25rem;
+    letter-spacing: -.01em;
+  }
+
+  .block {
+    margin: 2rem 0 .8rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .block h2 { margin: 0 0 .15rem; font-size: 1.18rem; }
+
+  .know {
+    font-size: .78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  .know b { color: var(--accent); font-weight: 600; }
+
+  .scroller {
+    overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: .45rem .7rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: .74rem;
+    letter-spacing: .04em;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:nth-child(even) { background: #faf7f0; }
+
+  /* числа — по правому краю, вместе с заголовком колонки */
+  td.num, th.num { text-align: right; }
+
+  /* таблицы результатов не растягиваются: рамка по ширине содержимого */
+  .scroller.result { justify-self: start; max-width: 100%; min-width: 0; }
+  .scroller.result table { width: auto; }
+  .scroller.result th, .scroller.result td { white-space: nowrap; }
+
+  /* ── уроки ── */
+  .lesson {
+    display: grid;
+    gap: .8rem;
+    margin: 0 0 1rem;
+    padding: 1.1rem 1.2rem;
+    background: #f2ede3;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+  }
+
+  .lesson h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.1rem;
+    letter-spacing: -.01em;
+  }
+
+  .lesson .top-label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--accent);
+  }
+
+  .lesson .intro { font-size: .92rem; color: var(--soft); }
+  .lesson .intro p { margin: 0 0 .55rem; }
+  .lesson .intro p:last-child { margin-bottom: 0; }
+  .lesson .intro ul { margin: .2rem 0 .55rem; padding-left: 1.2rem; }
+  .lesson .intro li { margin-bottom: .3rem; }
+
+  .example {
+    display: grid;
+    gap: .45rem;
+    padding: .8rem .9rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .example .caption {
+    margin: 0;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .example .note {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+
+  .example .result-label {
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+  }
+
+  /* ── данные рядом с задачей (как в SQLBolt) ── */
+  .task-data {
+    display: grid;
+    gap: .8rem;
+    padding: .7rem .8rem .8rem;
+    background: #f4f1e9;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .task-data > div { min-width: 0; }
+
+  .task-data .dcap {
+    display: block;
+    margin-bottom: .35rem;
+    font: 500 .74rem/1.3 var(--mono);
+    letter-spacing: .01em;
+    color: var(--muted);
+  }
+
+  .task-data .dcap b { color: var(--ink); font-weight: 500; }
+
+  @media (min-width: 620px) {
+    .task-data.two { grid-template-columns: 1fr 1fr; }
+  }
+
+  .task {
+    display: grid;
+    gap: .55rem;
+    margin-bottom: .8rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .task.is-passed { border-color: rgb(47 125 82 / 45%); }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem .5rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--accent);
+  }
+
+  .meta span + span::before { content: "· "; color: #b9b3a8; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-size: .72rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .badge[hidden] { display: none; }
+
+  .task h3 { margin: 0; font-size: 1rem; }
+
+  .task .prompt { margin: 0; color: var(--soft); font-size: .93rem; }
+
+  .hint {
+    margin: 0;
+    font-size: .86rem;
+    color: var(--muted);
+  }
+
+  .hint b { color: var(--soft); font-weight: 600; }
+
+  code {
+    font-family: var(--mono);
+    font-size: .86em;
+    background: #eef1e9;
+    color: #33383a;
+    padding: .12rem .32rem;
+    border-radius: 4px;
+  }
+
+  /* блок кода в стиле SQLBolt: светлая подложка, подпись сверху, моно-шрифт */
+  .sqlblock {
+    display: block;
+    padding: .65rem .9rem .85rem;
+    background: #eef1e9;
+    border: 1px solid rgb(20 18 16 / 10%);
+    border-radius: 10px;
+  }
+
+  .sqlblock-label {
+    display: block;
+    margin-bottom: .55rem;
+    font: 500 .72rem/1.3 var(--mono);
+    letter-spacing: .01em;
+    color: #8a8f8b;
+  }
+
+  /* длинные строки кода не должны растягивать страницу: скроллим внутри блока */
+  .lesson, .example, .task, details .body, .sqlblock { min-width: 0; }
+  .lesson, .example, .task { grid-template-columns: minmax(0, 1fr); }
+  pre { max-width: 100%; }
+
+  pre {
+    margin: 0;
+    padding: .85rem 1rem;
+    overflow-x: auto;
+    background: #eef1e9;
+    border: 1px solid rgb(20 18 16 / 10%);
+    color: #33383a;
+    border-radius: 10px;
+    font: 400 .855rem/1.65 var(--mono);
+  }
+
+  .sqlblock pre { padding: 0; background: none; border: 0; border-radius: 0; }
+
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+  textarea {
+    width: 100%;
+    min-height: 9.8rem;
+    resize: vertical;
+    padding: .7rem .85rem;
+    font: 400 .86rem/1.55 var(--mono);
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    tab-size: 2;
+  }
+
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: transparent;
+  }
+
+  /* ── редактор с подсветкой синтаксиса ── */
+  .editor { position: relative; }
+
+  .editor .hl,
+  .editor textarea {
+    width: 100%;
+    margin: 0;
+    padding: .7rem .85rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font: 400 .86rem/1.55 var(--mono);
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    box-sizing: border-box;
+  }
+
+  .editor .hl {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: #fff;
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .editor .hl code { background: none; padding: 0; font: inherit; color: inherit; }
+
+  .editor textarea {
+    position: relative;
+    display: block;
+    min-height: 9.8rem;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--ink);
+    background: transparent;
+    border-color: var(--line);
+  }
+
+  .editor textarea::placeholder {
+    color: var(--muted);
+    -webkit-text-fill-color: var(--muted);
+  }
+
+  .editor textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-color: transparent;
+  }
+
+  .hl-kw { color: #2b6f9d; }
+  .hl-fn { color: #2f8fb0; }
+  .hl-str { color: #5f7f4a; }
+  .hl-num { color: #8a5a2b; }
+  .hl-com { color: #8a8f8b; font-style: italic; }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    align-items: center;
+  }
+
+  button {
+    font: inherit;
+    font-size: .88rem;
+    padding: .45rem .95rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 160ms cubic-bezier(.2,.8,.2,1), color 160ms, transform 120ms;
+  }
+
+  button:hover { background: #f0ece3; }
+  button:active { transform: scale(.97); }
+
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button.primary {
+    background: var(--ink);
+    color: #f7f4ee;
+    border-color: var(--ink);
+  }
+
+  button.primary:hover { background: #2c2823; }
+
+  button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+  .out { display: grid; gap: .5rem; }
+  .out:empty { display: none; }
+
+  .msg {
+    padding: .6rem .8rem;
+    border-radius: 12px;
+    font-size: .88rem;
+  }
+
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.err { background: var(--err-bg); color: var(--err); font-family: var(--mono); font-size: .82rem; }
+  .msg.info { background: #f0ece3; color: var(--soft); }
+
+  details {
+    border-top: 1px dashed var(--line);
+    padding-top: .5rem;
+    margin-top: .1rem;
+  }
+
+  summary {
+    cursor: pointer;
+    font-size: .86rem;
+    color: var(--accent);
+    width: fit-content;
+  }
+
+  summary:hover { color: var(--accent-soft); }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  details .body { display: grid; gap: .55rem; margin-top: .55rem; }
+
+  .data { display: grid; gap: .4rem; }
+
+  .data h3 {
+    margin: .4rem 0 .1rem;
+    font-size: .92rem;
+    letter-spacing: -.01em;
+  }
+
+  .data h3 span { font-weight: 400; color: var(--muted); font-size: .84rem; }
+
+  .sandbox { display: grid; gap: .6rem; }
+
+  footer {
+    margin-top: 2.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .8rem;
+    color: var(--muted);
+  }
+
+  footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+  footer a:hover { color: var(--accent); border-color: var(--accent); }
+
+  [hidden] { display: none !important; }
+
+  /* поиск */
+  .search { display: flex; gap: .6rem; align-items: center; margin: .9rem 0 0; }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: .55rem .8rem;
+    font: inherit;
+    font-size: .92rem;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: transparent; }
+  .q-count { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+
+  /* свёрнутая задача */
+  .task { display: block; padding: 0; }
+  .task > details.shell { padding: 1rem 1.1rem; }
+  details.shell > summary { list-style: none; display: grid; gap: .25rem; cursor: pointer; }
+  details.shell > summary::-webkit-details-marker { display: none; }
+  details.shell > summary h3 { margin: 0; font-size: 1rem; padding-right: 1.2rem; position: relative; width: 100%; }
+  details.shell > summary h3::after {
+    content: "▸";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--muted);
+    font-size: .85em;
+    transition: transform 160ms cubic-bezier(.2,.8,.2,1);
+  }
+  details.shell[open] > summary h3::after { content: "▾"; }
+  .task-body { display: grid; gap: .55rem; margin-top: .75rem; }
+  .block-group[hidden] { display: none; }
+  .blk-count { float: right; font: 500 .72rem/1.2 var(--mono); color: var(--muted); letter-spacing: 0; }
+  .block-done .blk-count { color: var(--ok); }
+  .answer {
+    width: 12rem;
+    padding: .45rem .7rem;
+    font: inherit;
+    font-size: .92rem;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .choices { display: grid; gap: .35rem; }
+  .choice {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: .9rem;
+    color: var(--soft);
+    cursor: pointer;
+  }
+  .choice:hover { background: #f0ece3; }
+  .choice input { margin: .25rem 0 0; }
+  .solution { border-top: 1px dashed var(--line); padding-top: .5rem; margin-top: .2rem; }
+  .result-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    button, textarea { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Postgres-тренировка: аптечная сеть</h1>
+    <p class="lead">
+      Отдельная страница: здесь работает настоящий PostgreSQL 19, скомпилированный в WebAssembly (PGlite).
+      Синтаксис запросов тот же, но типы строгие, а часть возможностей в SQLite отсутствует.
+      Первая загрузка — около 16 МБ: движок скачивается один раз.
+    </p>
+    <div class="search">
+      <input id="q" type="search" placeholder="Поиск по задачам и урокам — Ctrl/⌘K" autocomplete="off" spellcheck="false" aria-label="Поиск">
+      <span id="q-count" class="q-count" aria-live="polite"></span>
+    </div>
+    <div class="top">
+      <span>Решено: <b id="progress">0 из 0</b></span>
+      <span id="stats"></span>
+      <button type="button" id="next-open">К следующей</button>
+      <button type="button" id="collapse-all">Свернуть решённые</button>
+      <button type="button" id="reset-db">Сбросить базу</button>
+      <button type="button" id="reset-progress">Сбросить прогресс</button>
+      <a href="../" style="margin-left:auto;font-size:.85rem;color:var(--accent)">← SQLite-тренировка</a>
+    </div>
+  </header>
+
+  <p class="warn">
+    Движок: <b>PostgreSQL 19</b> (PGlite). Отличия от SQLite-страницы: строгие типы, <code>timestamptz</code>,
+    <code>jsonb</code>, <code>RETURNING</code>, <code>ON CONFLICT</code>, <code>FILTER</code>, <code>DISTINCT ON</code>,
+    <code>generate_series</code>. Внешние ключи и <code>CHECK</code> проверяются всегда.
+  </p>
+
+  <h2>Данные</h2>
+  <div id="data-root" class="data"></div>
+
+  <h2>Песочница</h2>
+  <div class="task sandbox">
+    <p class="prompt">Любой запрос к базе: посмотреть данные, потрогать функции, проверить идею.</p>
+    <label for="sb-sql" class="hint">Запрос</label>
+    <div class="editor" id="sb-editor">
+      <pre class="hl" aria-hidden="true"><code></code></pre>
+      <textarea id="sb-sql" spellcheck="false" placeholder="SELECT * FROM sale LIMIT 5;">SELECT * FROM sale LIMIT 5;</textarea>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" data-run="sb">Выполнить</button>
+    </div>
+    <div class="out" id="sb-out"></div>
+  </div>
+
+  <div id="tasks-root"></div>
+
+  <footer>
+    Postgres-страница · данные вымышленные, схема учебная · движок PGlite (PostgreSQL WASM) ·
+    <a href="../">SQLite-тренировка</a> · <a href="../../plan/">весь маршрут</a>
+  </footer>
+</div>
+
+<script src="tasks.js"></script>
+<script type="module">
+import { PGlite } from './vendor/index.js';
+
+const STORE = "sql-training-pg-v1";
+const { seed, tasks, lessons, blocks } = window.PG_TRAINING;
+const TABLE_ORDER = ["pharmacy", "sale"];
+
+let db = null;
+const expected = {};
+const lessonResults = {};
+const schemaData = {};
+let state = loadState();
+
+const root = document.getElementById("tasks-root");
+const progressEl = document.getElementById("progress");
+const statsEl = document.getElementById("stats");
+const searchEl = document.getElementById("q");
+const qCount = document.getElementById("q-count");
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) { const s = JSON.parse(raw); return { passed: s.passed || {}, queries: s.queries || {} }; }
+  } catch (e) {}
+  return { passed: {}, queries: {} };
+}
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+async function newDb() {
+  const d = new PGlite();
+  await d.exec(seed);
+  return d;
+}
+
+function toRes(results) {
+  for (let i = results.length - 1; i >= 0; i--) {
+    if (results[i].rows && results[i].rows.length) {
+      const r = results[i];
+      return { columns: r.fields.map(f => f.name), values: r.rows.map(row => r.fields.map(f => row[f.name])) };
+    }
+  }
+  if (!results.length) return null;
+  const r = results[results.length - 1];
+  return { columns: r.fields.map(f => f.name), values: r.rows.map(row => r.fields.map(f => row[f.name])) };
+}
+
+async function runQuery(sql, task) {
+  if (task && task.scratch) {
+    const d = await newDb();
+    try { return toRes(await d.exec(sql)); } finally { await d.close(); }
+  }
+  return toRes(await db.exec(sql));
+}
+
+function sameValue(a, b) {
+  if (a === null || a === undefined) return b === null || b === undefined;
+  if (typeof a === "number" && typeof b === "number") {
+    if (Number.isInteger(a) && Number.isInteger(b)) return a === b;
+    return Math.abs(a - b) <= 0.0055;
+  }
+  return String(a) === String(b);
+}
+function rowKey(row) { return row.map(v => v === null ? "\\0" : String(v)).join("|"); }
+function sameRows(actual, want, ordered) {
+  if (actual.length !== want.length) return false;
+  if (ordered) return want.every((row, i) => row.length === actual[i].length && row.every((v, j) => sameValue(v, actual[i][j])));
+  const a = actual.map(rowKey).sort(), b = want.map(rowKey).sort();
+  return a.every((k, i) => k === b[i]);
+}
+
+function tableNode(res, limit = 50) {
+  const box = document.createElement("div");
+  box.className = "scroller result";
+  const table = document.createElement("table");
+  const sample = res.values.slice(0, 20);
+  const numeric = res.columns.map((_, ci) => {
+    let seen = false;
+    for (const row of sample) {
+      const v = row[ci];
+      if (v === null || v === undefined) continue;
+      if (typeof v !== "number") return false;
+      seen = true;
+    }
+    return seen;
+  });
+  const thead = document.createElement("thead");
+  const hr = document.createElement("tr");
+  res.columns.forEach((c, ci) => {
+    const th = document.createElement("th");
+    th.textContent = c;
+    if (numeric[ci]) th.className = "num";
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  res.values.slice(0, limit).forEach(row => {
+    const tr = document.createElement("tr");
+    row.forEach((v, ci) => {
+      const td = document.createElement("td");
+      td.textContent = v === null ? "NULL" : (typeof v === "object" ? JSON.stringify(v) : String(v));
+      if (numeric[ci]) td.className = "num";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  box.appendChild(table);
+  if (res.values.length > limit) {
+    const p = el("p", "hint", "Показаны первые " + limit + " строк из " + res.values.length + ".");
+    p.style.padding = ".4rem .7rem";
+    box.appendChild(p);
+  }
+  return box;
+}
+
+function msg(text, kind) { return el("p", "msg " + kind, text); }
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+
+function lessonCard(lesson) {
+  const box = el("section", "lesson");
+  box.id = "lesson-" + lesson.n;
+  box.dataset.search = [lesson.title, lesson.intro.replace(/<[^>]+>/g, " ")].join(" ").toLowerCase();
+  box.append(el("span", "top-label", "урок " + lesson.n));
+  box.append(el("h3", "", lesson.title));
+  const intro = el("div", "intro");
+  intro.innerHTML = lesson.intro;
+  box.appendChild(intro);
+  lesson.examples.forEach((ex, i) => {
+    const card = el("div", "example");
+    const block = el("div", "sqlblock");
+    block.append(el("span", "sqlblock-label", ex.caption));
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.textContent = ex.sql;
+    pre.appendChild(code);
+    block.appendChild(pre);
+    card.append(block, el("span", "result-label", "Результат на этой базе"));
+    const res = lessonResults[lesson.n + "-" + i];
+    if (!res) card.appendChild(msg("Пример не выполнился.", "err"));
+    else if (res.error) card.appendChild(msg(res.error, "err"));
+    else if (!res.values.length) card.appendChild(msg("Строк нет — команда изменила схему или данные, но ничего не вернула.", "info"));
+    else { card.appendChild(tableNode(res)); card.appendChild(el("p", "note", "Строк: " + res.values.length)); }
+    if (ex.note) { const n = el("p", "note"); n.innerHTML = ex.note; card.appendChild(n); }
+    box.appendChild(card);
+  });
+  return box;
+}
+
+const SQL_KEYWORDS = new Set(("SELECT FROM WHERE JOIN INNER LEFT RIGHT FULL OUTER ON GROUP BY HAVING ORDER LIMIT OFFSET AS AND OR NOT IN IS NULL EXISTS WITH CASE WHEN THEN ELSE END DISTINCT UNION ALL BETWEEN LIKE ILIKE ASC DESC CROSS CREATE TABLE ALTER ADD COLUMN DROP RENAME TO DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT NUMERIC TIMESTAMPTZ JSONB USING OVER PARTITION RECURSIVE EXPLAIN ANALYZE RETURNING CONFLICT DO NOTHING EXCLUDED FOREIGN KEY REFERENCES FILTER MATERIALIZED").split(" "));
+const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK DENSE_RANK LAG LEAD COALESCE NULLIF CAST ABS LENGTH SUBSTR UPPER LOWER NOW DATE_TRUNC DATE_PART GENERATE_SERIES JSONB_ARRAY_LENGTH JSONB_ARRAY_ELEMENTS STRING_AGG ARRAY_AGG TO_CHAR TO_DATE PG_TYPEOF").split(" "));
+
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function highlightSql(sql) {
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(sql)) !== null) {
+    out += escapeHtml(sql.slice(last, m.index));
+    const text = m[0];
+    if (m[1]) out += '<span class="hl-com">' + escapeHtml(text) + "</span>";
+    else if (m[2]) out += '<span class="hl-str">' + escapeHtml(text) + "</span>";
+    else if (m[3]) out += '<span class="hl-num">' + escapeHtml(text) + "</span>";
+    else {
+      const up = text.toUpperCase();
+      if (SQL_KEYWORDS.has(up)) out += '<span class="hl-kw">' + escapeHtml(text) + "</span>";
+      else if (SQL_FUNCS.has(up)) out += '<span class="hl-fn">' + escapeHtml(text) + "</span>";
+      else out += escapeHtml(text);
+    }
+    last = m.index + text.length;
+  }
+  return out + escapeHtml(sql.slice(last)) + "\n";
+}
+function wireEditor(ta, pre) {
+  const code = pre.querySelector("code");
+  const sync = () => { code.innerHTML = highlightSql(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener("input", sync);
+  ta.addEventListener("scroll", () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; });
+  ta.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const s = ta.selectionStart, t = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + "  " + ta.value.slice(t);
+    ta.selectionStart = ta.selectionEnd = s + 2;
+    sync();
+  });
+  sync();
+  return sync;
+}
+
+function tablesUsedBy(sql) { return TABLE_ORDER.filter(t => new RegExp("\\b" + t + "\\b").test(sql)); }
+function taskData(tables) {
+  const box = el("div", "task-data" + (tables.length > 1 ? " two" : ""));
+  tables.forEach(t => {
+    const cell = document.createElement("div");
+    const cap = el("span", "dcap");
+    cap.innerHTML = "Таблица: <b>" + t + "</b>";
+    cell.appendChild(cap);
+    cell.appendChild(schemaData[t] ? tableNode(schemaData[t]) : msg("Нет данных.", "err"));
+    if (schemaData[t] && schemaData[t].columns.length > 4) cell.style.gridColumn = "1 / -1";
+    box.appendChild(cell);
+  });
+  return box;
+}
+
+function taskKind(t) { return t.kind || "query"; }
+function taskSummary(t) { return [t.title, t.prompt.replace(/<[^>]+>/g, " "), t.hint && t.hint.replace(/<[^>]+>/g, " ")].filter(Boolean).join(" ").toLowerCase(); }
+
+function markPassed(task, card, badge) {
+  state.passed[task.id] = true;
+  saveState();
+  updateProgress();
+  badge.hidden = false;
+  card.classList.add("is-passed");
+  updateBlockCounts();
+}
+
+function taskCard(task, index) {
+  const kind = taskKind(task);
+  const card = el("article", "task" + (state.passed[task.id] ? " is-passed" : ""));
+  card.id = "task-" + task.id;
+  card.dataset.search = taskSummary(task);
+
+  const shell = document.createElement("details");
+  shell.className = "shell";
+  shell.open = !state.passed[task.id];
+  const summary = el("summary", "task-summary");
+  const meta = el("div", "meta");
+  meta.append(el("span", "", "задача " + (index + 1)), el("span", "", "уровень " + task.block));
+  const badge = el("span", "badge", "решено");
+  badge.hidden = !state.passed[task.id];
+  meta.append(badge);
+  summary.appendChild(meta);
+  summary.appendChild(el("h3", "", task.title));
+  shell.appendChild(summary);
+
+  const body = el("div", "task-body");
+  const prompt = el("p", "prompt");
+  prompt.innerHTML = task.prompt;
+  body.appendChild(prompt);
+  if (task.hint) { const h = el("p", "hint"); h.innerHTML = "<b>Подсказка:</b> " + task.hint; body.appendChild(h); }
+  const used = tablesUsedBy(task.ref || "");
+  if (used.length) body.appendChild(taskData(used));
+
+  const det = document.createElement("details");
+  det.className = "solution";
+  det.appendChild(el("summary", "", "Решение и ожидаемый результат"));
+  const sbody = el("div", "body");
+  if (task.ref) {
+    const block = el("div", "sqlblock");
+    block.append(el("span", "sqlblock-label", kind === "choice" ? "Запрос из условия" : "Решение"));
+    const pre = document.createElement("pre");
+    const codeEl = document.createElement("code");
+    codeEl.textContent = task.ref;
+    pre.appendChild(codeEl);
+    block.appendChild(pre);
+    sbody.appendChild(block);
+  }
+  if (task.solutionText) { const n = el("p", "note"); n.innerHTML = task.solutionText; sbody.appendChild(n); }
+  if (expected[task.id] && expected[task.id].columns.length) {
+    sbody.appendChild(el("span", "result-label", "Ожидаемый результат"));
+    sbody.appendChild(tableNode(expected[task.id]));
+  }
+  det.appendChild(sbody);
+  const out = el("div", "out");
+
+  if (kind === "choice") renderChoice();
+  else if (kind === "numeric") renderNumeric();
+  else renderQuery();
+
+  body.appendChild(det);
+  shell.appendChild(body);
+  card.appendChild(shell);
+  return card;
+
+  function renderQuery() {
+    const label = el("label", "hint", "Твой запрос");
+    label.htmlFor = "sql-" + task.id;
+    const ta = document.createElement("textarea");
+    ta.id = "sql-" + task.id;
+    ta.spellcheck = false;
+    ta.value = state.queries[task.id] || task.startQuery || "";
+    ta.placeholder = "SELECT ...";
+    const editor = el("div", "editor");
+    const pre = document.createElement("pre");
+    pre.className = "hl";
+    pre.setAttribute("aria-hidden", "true");
+    pre.appendChild(document.createElement("code"));
+    editor.append(pre, ta);
+    const sync = wireEditor(ta, pre);
+    let timer = null;
+    ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { state.queries[task.id] = ta.value; saveState(); }, 500); });
+
+    const row = el("div", "row");
+    const runBtn = el("button", "", "Выполнить");
+    runBtn.type = "button";
+    const checkBtn = el("button", "primary", "Проверить");
+    checkBtn.type = "button";
+    row.append(runBtn, checkBtn);
+
+    runBtn.addEventListener("click", async () => {
+      clear(out);
+      try {
+        const res = await runQuery(ta.value, task);
+        if (!res) { out.appendChild(msg("Запрос выполнен, строк нет.", "info")); return; }
+        out.appendChild(tableNode(res));
+        out.appendChild(msg("Строк: " + res.values.length, "info"));
+      } catch (e) { out.appendChild(msg(String(e.message || e), "err")); }
+    });
+    checkBtn.addEventListener("click", async () => {
+      clear(out);
+      state.queries[task.id] = ta.value; saveState();
+      if (kind === "error") {
+        try {
+          await runQuery(ta.value, task);
+          out.appendChild(msg("Запрос выполнился без ошибки, а должен упасть.", "err"));
+        } catch (e) {
+          const text = String(e.message || e);
+          if (text.toLowerCase().includes(String(task.expectError).toLowerCase())) { markPassed(task, card, badge); out.appendChild(msg("Верно. Сообщение: " + text, "ok")); }
+          else out.appendChild(msg("Ошибка есть, но другая: " + text, "err"));
+        }
+        return;
+      }
+      const want = expected[task.id];
+      let res;
+      try { res = await runQuery(ta.value, task); } catch (e) { out.appendChild(msg(String(e.message || e), "err")); return; }
+      if (!res || !res.values.length) { out.appendChild(msg("Строк нет. Нужно " + want.values.length + ".", "err")); return; }
+      if (res.columns.length !== want.columns.length) { out.appendChild(msg("Колонок " + res.columns.length + ", нужно " + want.columns.length + ".", "err")); out.appendChild(tableNode(res)); return; }
+      if (!sameRows(res.values, want.values, task.order)) { out.appendChild(msg("Не сходится. Строк у тебя " + res.values.length + ", нужно " + want.values.length + ".", "err")); out.appendChild(tableNode(res)); return; }
+      markPassed(task, card, badge);
+      out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
+      out.appendChild(tableNode(res));
+    });
+
+    body.append(label, editor, row, out);
+    sync();
+  }
+
+  function renderNumeric() {
+    const label = el("label", "hint", "Твой ответ");
+    label.htmlFor = "num-" + task.id;
+    const input = document.createElement("input");
+    input.type = "text"; input.inputMode = "numeric"; input.id = "num-" + task.id; input.className = "answer"; input.placeholder = "Число";
+    input.value = state.queries[task.id] || "";
+    const row = el("div", "row");
+    const btn = el("button", "primary", "Проверить");
+    btn.type = "button";
+    row.appendChild(btn);
+    btn.addEventListener("click", () => {
+      clear(out);
+      const got = Number(String(input.value).replace(/\s+/g, "").replace(",", "."));
+      if (!isFinite(got)) { out.appendChild(msg("Нужно число.", "err")); return; }
+      if (Math.abs(got - Number(task.answer)) <= (task.tolerance || 0)) { markPassed(task, card, badge); out.appendChild(msg("Верно: " + task.answer + ".", "ok")); }
+      else out.appendChild(msg("Неверно. Попробуй ещё раз.", "err"));
+    });
+    body.append(label, input, row, out);
+  }
+
+  function renderChoice() {
+    const list = el("div", "choices");
+    const name = "choice-" + task.id;
+    task.options.forEach((opt, i) => {
+      const lab = document.createElement("label");
+      lab.className = "choice";
+      const input = document.createElement("input");
+      input.type = "radio"; input.name = name; input.value = String(i);
+      lab.append(input, el("span", "", opt.text));
+      list.appendChild(lab);
+    });
+    const row = el("div", "row");
+    const btn = el("button", "primary", "Проверить");
+    btn.type = "button";
+    row.appendChild(btn);
+    btn.addEventListener("click", () => {
+      clear(out);
+      const picked = list.querySelector("input:checked");
+      if (!picked) { out.appendChild(msg("Выбери вариант.", "err")); return; }
+      const i = Number(picked.value);
+      if (task.options[i].correct) {
+        markPassed(task, card, badge);
+        out.appendChild(msg("Верно.", "ok"));
+        if (task.explain) { const p = el("p", "note"); p.innerHTML = task.explain; out.appendChild(p); }
+      } else out.appendChild(msg("Неверно.", "err"));
+    });
+    body.append(list, row, out);
+  }
+}
+
+function updateProgress() {
+  const done = tasks.filter(t => state.passed[t.id]).length;
+  progressEl.textContent = done + " из " + tasks.length;
+}
+function updateBlockCounts() {
+  document.querySelectorAll(".block-group").forEach(g => {
+    const list = tasks.filter(t => String(t.block) === g.dataset.block);
+    if (!list.length) return;
+    const done = list.filter(t => state.passed[t.id]).length;
+    const badge = g.querySelector(".blk-count");
+    if (badge) badge.textContent = done + "/" + list.length;
+    g.classList.toggle("block-done", done === list.length);
+  });
+}
+
+function applyFilter(qRaw) {
+  const q = qRaw.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll(".block-group").forEach(g => {
+    let visible = 0;
+    g.querySelectorAll("[data-search]").forEach(node => {
+      const hit = !q || (node.dataset.search || "").includes(q);
+      node.hidden = !hit;
+      if (hit) visible++;
+    });
+    g.hidden = visible === 0;
+    if (visible) shown += visible;
+  });
+  qCount.textContent = q ? "найдено: " + shown : "";
+}
+
+let seq = 0;
+function render() {
+  const frag = document.createDocumentFragment();
+  seq = 0;
+  blocks.forEach(b => {
+    const list = tasks.filter(t => t.block === b.n);
+    const theLesson = lessons.find(l => l.n === b.n);
+    if (!list.length && !theLesson) return;
+    const group = el("section", "block-group");
+    group.dataset.block = String(b.n);
+    const sec = el("section", "block");
+    const h2 = el("h2", "", b.n + ". " + b.title);
+    h2.appendChild(el("span", "blk-count", ""));
+    sec.appendChild(h2);
+    if (b.know) { const k = el("p", "know"); k.innerHTML = "Нужно знать: <b>" + b.know + "</b>"; sec.appendChild(k); }
+    group.appendChild(sec);
+    if (theLesson) group.appendChild(lessonCard(theLesson));
+    list.forEach(t => group.appendChild(taskCard(t, seq++)));
+    frag.appendChild(group);
+  });
+  clear(root);
+  root.appendChild(frag);
+  updateProgress();
+  updateBlockCounts();
+  if (searchEl.value) applyFilter(searchEl.value);
+}
+
+async function wireSandbox() {
+  const ta = document.getElementById("sb-sql");
+  const out = document.getElementById("sb-out");
+  wireEditor(ta, document.querySelector("#sb-editor .hl"));
+  document.querySelector('[data-run="sb"]').addEventListener("click", async () => {
+    clear(out);
+    try {
+      const res = await runQuery(ta.value);
+      if (!res) { out.appendChild(msg("Запрос выполнен, строк нет.", "info")); return; }
+      out.appendChild(tableNode(res));
+      out.appendChild(msg("Строк: " + res.values.length, "info"));
+    } catch (e) { out.appendChild(msg(String(e.message || e), "err")); }
+  });
+}
+
+function wireControls() {
+  searchEl.addEventListener("input", () => applyFilter(searchEl.value));
+  searchEl.addEventListener("keydown", e => { if (e.key === "Escape") { searchEl.value = ""; applyFilter(""); searchEl.blur(); } });
+  document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchEl.focus(); searchEl.select(); } });
+  document.getElementById("collapse-all").addEventListener("click", () => {
+    document.querySelectorAll(".task").forEach(card => {
+      const id = card.id.replace("task-", "");
+      if (state.passed[id]) { const s = card.querySelector("details.shell"); if (s) s.open = false; }
+    });
+  });
+  document.getElementById("next-open").addEventListener("click", () => {
+    const next = tasks.find(t => !state.passed[t.id]);
+    if (!next) return;
+    const card = document.getElementById("task-" + next.id);
+    card.querySelector("details.shell").open = true;
+    card.querySelector("textarea")?.focus();
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+  document.getElementById("reset-db").addEventListener("click", async () => { db = await newDb(); document.getElementById("sb-out").replaceChildren(); });
+  document.getElementById("reset-progress").addEventListener("click", () => {
+    if (!confirm("Сбросить отметки о решённых задачах и сохранённые запросы?")) return;
+    state = { passed: {}, queries: {} }; saveState(); render();
+  });
+}
+
+async function boot() {
+  db = await newDb();
+
+  for (const t of tasks) {
+    if (!t.ref) continue;
+    const d = await newDb();
+    try {
+      const res = await d.exec(t.ref);
+      expected[t.id] = toRes(res) || { columns: [], values: [] };
+    } catch (e) {
+      console.error("expected failed", t.id, e);
+      expected[t.id] = { columns: [], values: [] };
+    } finally { await d.close(); }
+  }
+
+  for (const t of TABLE_ORDER) {
+    const res = await db.exec("SELECT * FROM " + t);
+    schemaData[t] = toRes(res) || { columns: [], values: [] };
+  }
+
+  const dataRoot = document.getElementById("data-root");
+  TABLE_ORDER.forEach(t => {
+    const h = el("h3", "", t);
+    dataRoot.append(h, schemaData[t] ? tableNode(schemaData[t]) : msg("Нет данных.", "err"));
+  });
+
+  for (const l of lessons) {
+    for (let i = 0; i < l.examples.length; i++) {
+      const d = await newDb();
+      try {
+        const res = await d.exec(l.examples[i].sql);
+        lessonResults[l.n + "-" + i] = toRes(res) || { columns: [], values: [] };
+      } catch (e) {
+        lessonResults[l.n + "-" + i] = { error: String(e.message || e) };
+      } finally { await d.close(); }
+    }
+  }
+
+  statsEl.textContent = lessons.length + " урок · " + tasks.length + " задач";
+  render();
+  await wireSandbox();
+  wireControls();
+}
+
+boot().catch(err => {
+  root.innerHTML = '';
+  root.appendChild(msg("Не удалось загрузить Postgres: " + String(err.message || err), "err"));
+});
+</script>
+</body>
+</html>

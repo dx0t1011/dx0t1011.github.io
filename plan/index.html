@@ -661,24 +661,27 @@
       <div class="grid">
 
         <article class="card card--wide">
-          <div class="meta"><span>мини-курс</span><span>9 уроков</span><span>15 задач</span><span>автопроверка</span></div>
+          <div class="meta"><span>мини-курс</span><span>14 уроков</span><span>168 задач</span><span>автопроверка</span></div>
           <h3>SQL-тренировка — наш курс, основной путь</h3>
           <p>Теория по теме, живой пример с результатом и задачи с автопроверкой на настоящей базе прямо в браузере.
-          Порядок: SELECT/WHERE → JOIN → GROUP BY/HAVING → подзапросы → WITH → оконные функции → CASE → CREATE/ALTER/DROP → рекурсивные CTE.
+          Порядок: анатомия запроса → SELECT/WHERE → JOIN → GROUP BY/HAVING → подзапросы → WITH → оконные функции → CASE/NULL → DDL → рекурсивные CTE → индексы и план → грязные данные → проектирование схемы → Postgres (отдельная страница на PGlite) → два контрольных среза.
           Всё, что ниже в этом разделе, — дополнительные материалы, а не обязательная очередь.</p>
           <a href="../sql/" target="_blank" rel="noopener">dx0t1011.github.io/sql</a>
         </article>
 
         <article class="card card--wide">
-          <div class="meta"><span>тренажёр</span><span>в очереди</span><span>3 блока</span></div>
-          <h3>Следующие блоки SQL-тренировки — записаны, но ещё не собраны</h3>
-          <p>Темы зафиксированы здесь, чтобы не потерялись. Каждый блок появится в том же формате: урок с живыми примерами и задачи с автопроверкой. Дорабатывать их можно по ходу — когда дойдёшь, там же и уточним.</p>
+          <div class="meta"><span>тренажёр</span><span>14 уроков</span><span>168 задач</span><span>2 среза</span></div>
+          <h3>Что внутри SQL-тренировки</h3>
+          <p>Решённые задачи сворачиваются в строку, есть поиск по задачам и урокам (Ctrl/⌘K), прогресс по каждому блоку и сохранение твоего последнего запроса. Кроме обычных задач есть «найди баг», выбор варианта, числовой ответ и задачи на разбор ошибки.</p>
           <ul>
-            <li><b>10. Индексы и план запроса.</b> <code>CREATE INDEX</code>, составной индекс и правило левого префикса, почему функция на колонке убивает индекс, <code>EXPLAIN QUERY PLAN</code>, covering index. Задачи — на каталоге (<code>sqlite_master</code>, <code>PRAGMA index_info</code>) и на чтении плана. Источники: <a href="https://www.sqlite.org/optoverview.html" target="_blank" rel="noopener">SQLite Query Optimizer Overview</a>, <a href="https://use-the-index-luke.com/" target="_blank" rel="noopener">Use The Index, Luke</a>.</li>
-            <li><b>11. Грязные данные.</b> NULL-логика и <code>COALESCE</code>, <code>COUNT(*)</code> против <code>COUNT(col)</code>, дубли и их удаление, приведение типов, даты в двух форматах, текст с лишними пробелами. Появится отдельная «грязная» таблица импорта.</li>
-            <li><b>12. Проектирование схемы.</b> Сущности и связи, «один ко многим» и «многие ко многим» через промежуточную таблицу, <code>PRIMARY KEY</code> / <code>FOREIGN KEY</code> / <code>UNIQUE</code> / <code>NOT NULL</code>, нормализация и когда денормализация оправдана.</li>
+            <li><b>0. Анатомия запроса и отладка.</b> Порядок вычисления, строки и группы, области видимости, чтение ошибок, самопроверка.</li>
+            <li><b>1–8. База.</b> SELECT/WHERE, JOIN, GROUP BY/HAVING, подзапросы, WITH, окна, CASE/NULL, DDL.</li>
+            <li><b>9–12. Прикладное.</b> Рекурсивные CTE, индексы и <code>EXPLAIN QUERY PLAN</code>, грязные данные (NULL, даты, дубли, приведение типов), проектирование схемы.</li>
+            <li><b>13. Postgres.</b> Отдельная страница на PGlite: настоящий PostgreSQL 19 в браузере — <code>RETURNING</code>, <code>ON CONFLICT</code>, <code>jsonb</code>, <code>date_trunc</code>, <code>AT TIME ZONE</code>, <code>FILTER</code>, <code>DISTINCT ON</code>, <code>generate_series</code>.</li>
+            <li><b>14–15. Контрольные срезы.</b> По 15 смешанных задач без подсказок.</li>
           </ul>
-          <p class="gives"><b>Когда:</b> блок 10 — сразу после урока 9; блок 11 — к неделям 2–3, рядом с Kaggle Data Cleaning; блок 12 — к месяцам 2–3, к Data Engineering Zoomcamp.</p>
+          <p class="gives"><b>Как проверять себя:</b> блок закрыт, когда задачи решены без подсказок и ты можешь объяснить, что происходит на каждом шаге.</p>
+          <a href="../sql/" target="_blank" rel="noopener">SQL-тренировка (SQLite)</a> · <a href="../sql/pg/" target="_blank" rel="noopener">Postgres-тренировка (PGlite)</a>
         </article>
 
 
