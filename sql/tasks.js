@@ -333,6 +333,180 @@ FROM per_pharmacy AS pp
 JOIN pharmacy AS p ON p.id = pp.pharmacy_id
 CROSS JOIN avg_all AS a
 ORDER BY pp.revenue DESC`
+    },
+    {
+      id: "b0-t1",
+      block: 0,
+      kind: "choice",
+      title: "Порядок вычисления",
+      prompt: "В каком порядке SQL фактически вычисляет части запроса?",
+      hint: "Порядок не совпадает с тем, как запрос написан: сначала строки, потом фильтр, потом группы, потом колонки результата.",
+      options: [
+        { text: "<code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code>", correct: true },
+        { text: "<code>SELECT</code> → <code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>ORDER BY</code>" },
+        { text: "<code>FROM</code> → <code>SELECT</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>ORDER BY</code> → <code>HAVING</code>" },
+        { text: "<code>WHERE</code> → <code>FROM</code> → <code>SELECT</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>ORDER BY</code>" }
+      ],
+      explain: "Порядок обработки описан в документации: <a href=\"https://www.postgresql.org/docs/current/sql-select.html\" target=\"_blank\" rel=\"noopener\">PostgreSQL: SELECT</a>, <a href=\"https://www.sqlite.org/lang_select.html\" target=\"_blank\" rel=\"noopener\">SQLite: SELECT</a>."
+    },
+    {
+      id: "b0-t2",
+      block: 0,
+      kind: "choice",
+      title: "Где живёт агрегат",
+      prompt: "В каком предложении можно использовать <code>SUM</code>, <code>AVG</code>, <code>COUNT</code>?",
+      hint: "Подумай, на каком шаге строки уже собраны в группы.",
+      options: [
+        { text: "В <code>WHERE</code>" },
+        { text: "В <code>HAVING</code>", correct: true },
+        { text: "В <code>ON</code> при соединении" },
+        { text: "И в <code>WHERE</code>, и в <code>HAVING</code>" }
+      ],
+      explain: "<code>WHERE</code> проверяет отдельные строки — групп ещё нет. <code>HAVING</code> фильтрует уже собранные группы, поэтому агрегат там законен."
+    },
+    {
+      id: "b0-t3",
+      block: 0,
+      kind: "choice",
+      title: "Почему агрегат в WHERE падает",
+      prompt: "Запрос <code>SELECT pharmacy_id, SUM(qty * price) AS revenue FROM sale WHERE revenue &gt; 3000 GROUP BY pharmacy_id</code> падает с <code>misuse of aggregate</code>. Почему?",
+      hint: "Сравни шаги: когда вычисляется <code>WHERE</code> и когда появляются группы и агрегаты.",
+      options: [
+        { text: "<code>WHERE</code> вычисляется раньше <code>GROUP BY</code> и <code>SELECT</code>: групп и агрегата на этом шаге ещё нет", correct: true },
+        { text: "SQLite не поддерживает <code>SUM</code> с алиасом" },
+        { text: "Нужно группировать по <code>revenue</code>, а не по <code>pharmacy_id</code>" },
+        { text: "Сумма слишком большая для <code>WHERE</code>" }
+      ],
+      explain: "Агрегат сворачивает группы, а <code>WHERE</code> работает до группировки. Условие на сумму — в <code>HAVING</code>."
+    },
+    {
+      id: "b0-t4",
+      block: 0,
+      kind: "numeric",
+      title: "Сколько строк в sale",
+      prompt: "Сколько строк в таблице <code>sale</code>?",
+      hint: "Посмотри таблицу данных рядом с задачей или посчитай в песочнице.",
+      answer: 8
+    },
+    {
+      id: "b0-t5",
+      block: 0,
+      kind: "numeric",
+      title: "Сколько уникальных аптек",
+      prompt: "Сколько строк вернёт <code>SELECT DISTINCT pharmacy_id FROM sale</code>?",
+      hint: "<code>DISTINCT</code> убирает повторяющиеся значения.",
+      answer: 4
+    },
+    {
+      id: "b0-t6",
+      block: 0,
+      kind: "numeric",
+      title: "Соединение без условия",
+      prompt: "Сколько строк вернёт <code>SELECT * FROM sale JOIN pharmacy</code> (без <code>ON</code>)?",
+      hint: "Соединение без условия — это каждая строка с каждой.",
+      answer: 32,
+      solutionText: "8 строк продаж × 4 строки аптек = 32. Именно так появляются «дубли»: каждая продажа соединилась с каждой аптекой."
+    },
+    {
+      id: "b0-t7",
+      block: 0,
+      kind: "error",
+      title: "Сломай запрос: агрегат не на месте",
+      prompt: "Напиши запрос к <code>sale</code>, который упадёт с ошибкой <code>misuse of aggregate</code>.",
+      hint: "Агрегат в <code>WHERE</code> — верный способ получить эту ошибку.",
+      expectError: "misuse of aggregate",
+      solutionText: "Например: <code>SELECT * FROM sale WHERE SUM(price) &gt; 100</code>. Агрегат стоит в <code>WHERE</code>, где групп ещё нет."
+    },
+    {
+      id: "b0-t8",
+      block: 0,
+      kind: "error",
+      title: "Сломай запрос: несуществующая колонка",
+      prompt: "Напиши запрос, который упадёт с ошибкой <code>no such column</code>.",
+      hint: "Назови колонку, которой нет в таблице.",
+      expectError: "no such column",
+      solutionText: "Например: <code>SELECT total FROM sale</code>. В <code>sale</code> есть <code>qty</code> и <code>price</code>, но нет <code>total</code>."
+    },
+    {
+      id: "b0-t9",
+      block: 0,
+      title: "Первая сборка: фильтр и сортировка",
+      prompt: "Колонки <code>id</code>, <code>qty</code>, <code>price</code> — только продажи, где <code>qty &gt;= 3</code>, по возрастанию <code>id</code>.",
+      hint: "Ничего нового: <code>WHERE</code> по строке, <code>ORDER BY</code> в конце.",
+      order: true,
+      ref: `SELECT id, qty, price
+FROM sale
+WHERE qty >= 3
+ORDER BY id`
+    },
+    {
+      id: "b0-t10",
+      block: 0,
+      title: "Найди баг: сумма с фильтром",
+      prompt: "Запрос должен вернуть <code>pharmacy_id</code> и <code>revenue</code> — выручку аптек больше 3000, по убыванию выручки. Он падает. Исправь.",
+      hint: "Сумма — агрегат. Смотри, в каком предложении стоит условие на неё.",
+      order: true,
+      startQuery: `SELECT pharmacy_id,
+       SUM(qty * price) AS revenue
+FROM sale
+WHERE revenue > 3000
+GROUP BY pharmacy_id`,
+      ref: `SELECT pharmacy_id,
+       SUM(qty * price) AS revenue
+FROM sale
+GROUP BY pharmacy_id
+HAVING SUM(qty * price) > 3000
+ORDER BY revenue DESC`
+    },
+    {
+      id: "b0-t11",
+      block: 0,
+      title: "Средняя цена выше порога",
+      prompt: "Колонки <code>pharmacy_id</code> и <code>avg_price</code> — аптеки, где средняя цена продажи больше 1000. По убыванию <code>avg_price</code>.",
+      hint: "Средняя цена — агрегат по группе. Условие на среднее — после группировки.",
+      order: true,
+      ref: `SELECT pharmacy_id,
+       AVG(price) AS avg_price
+FROM sale
+GROUP BY pharmacy_id
+HAVING AVG(price) > 1000
+ORDER BY avg_price DESC`
+    },
+    {
+      id: "b0-t12",
+      block: 0,
+      kind: "choice",
+      title: "NULL не равен NULL",
+      prompt: "Что вернёт <code>SELECT 1 WHERE NULL = NULL</code>?",
+      hint: "Сравнение с <code>NULL</code> даёт не истину и не ложь, а «неизвестно».",
+      options: [
+        { text: "Одну строку со значением <code>1</code>" },
+        { text: "Ноль строк", correct: true },
+        { text: "Ошибку" },
+        { text: "Одну строку со значением <code>NULL</code>" }
+      ],
+      explain: "<code>NULL = NULL</code> — это <code>NULL</code> (неизвестно), а <code>WHERE</code> пропускает строку только при <code>true</code>. Проверка на NULL — только <code>IS NULL</code>."
+    },
+    {
+      id: "b0-t13",
+      block: 0,
+      kind: "numeric",
+      title: "Сколько строк у NULL-фильтра",
+      prompt: "Сколько строк вернёт <code>SELECT COUNT(*) FROM sale WHERE price = NULL</code>?",
+      hint: "Сравнение с NULL никогда не бывает истинным.",
+      answer: 0
+    },
+    {
+      id: "b0-t14",
+      block: 0,
+      title: "Проверка самопроверки",
+      prompt: "Колонка <code>name</code> — рецептурные препараты (<code>is_rx = 1</code>), по алфавиту.",
+      hint: "Перед запуском назови себе, сколько строк ждёшь и какие имена.",
+      order: true,
+      ref: `SELECT name
+FROM drug
+WHERE is_rx = 1
+ORDER BY name`
     }
   ];
 
@@ -340,6 +514,100 @@ ORDER BY pp.revenue DESC`
   // scratch: true — пример выполняется на отдельной временной базе (для DDL,
   // чтобы CREATE/ALTER/DROP не сломали основную базу с задачами)
   const lessons = [
+    {
+      n: 0,
+      title: "Анатомия запроса и отладка",
+      intro: `
+        <p>Этот урок — про то, что происходит <b>внутри</b> запроса. Без этой модели любая ошибка выглядит случайной:
+        агрегат «внезапно» нельзя в <code>WHERE</code>, псевдоним «внезапно» не виден, соединение «внезапно» размножает строки.
+        Ничего случайного здесь нет — есть фиксированный порядок вычисления и области видимости.</p>
+
+        <p><b>1. Порядок вычисления.</b> Запрос пишется в одном порядке, а вычисляется в другом:
+        <code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>SELECT</code> → <code>ORDER BY</code> → <code>LIMIT</code>.
+        На каждом шаге существует только то, что успело появиться на этом и предыдущих шагах.
+        Это описание есть в документации: <a href="https://www.postgresql.org/docs/current/sql-select.html" target="_blank" rel="noopener">PostgreSQL: SELECT</a>
+        и <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener">SQLite: SELECT</a>.</p>
+
+        <p><b>2. Что появляется на каждом шаге.</b></p>
+        <ul>
+          <li><code>FROM</code> — множество строк. Это единственный источник строк в запросе.</li>
+          <li><code>WHERE</code> — те же строки, часть отброшена. Групп и агрегатов ещё нет, псевдонимов из <code>SELECT</code> тоже.</li>
+          <li><code>GROUP BY</code> — строки собраны в группы; каждая группа даёт одну строку результата.</li>
+          <li><code>HAVING</code> — группы отфильтрованы. Здесь агрегаты законны.</li>
+          <li><code>SELECT</code> — вычислены выражения и псевдонимы; агрегаты считаются по группам.</li>
+          <li><code>ORDER BY</code> — сортировка готового результата; псевдонимы видны.</li>
+          <li><code>LIMIT</code> — обрезан готовый результат.</li>
+        </ul>
+
+        <p><b>3. Строка, группа, результат.</b> Строка — одна запись. Группа — <b>набор строк</b> с одинаковым ключом
+        <code>GROUP BY</code>; это не объект в базе, а правило: все строки группы считаются вместе, и каждый агрегат даёт
+        одно число на группу. После группировки отдельные строки группы недоступны — если нужны и детали, и итог,
+        это делается окном (урок 6), а не группировкой.</p>
+
+        <p><b>4. Предикаты и NULL.</b> Условие в <code>WHERE</code>, <code>HAVING</code>, <code>ON</code> — это предикат, он проверяется
+        на каждой строке или группе и даёт <code>true</code>, <code>false</code> или <code>NULL</code> («неизвестно»).
+        Строка проходит, только если результат <code>true</code>. Поэтому <code>NULL = NULL</code> — не истина, а неизвестно,
+        и сравнение с NULL никогда не сработает; для этого есть <code>IS NULL</code>.</p>
+
+        <p><b>5. Области видимости.</b> Алиас таблицы (<code>sale AS s</code>) живёт только внутри своего блока запроса.
+        Алиас колонки (<code>AS revenue</code>) появляется на шаге <code>SELECT</code>. В стандарте и в PostgreSQL в <code>WHERE</code> его
+        нет; SQLite как расширение разрешает сослаться на псевдоним простого выражения, но <b>агрегат</b> в <code>WHERE</code>
+        не разрешён нигде. Подзапрос — отдельный блок: у него свой <code>FROM</code> и свои алиасы; наружу он отдаёт только
+        перечисленные колонки, но не имя своей таблицы.</p>
+
+        <p><b>6. Три вида функций.</b> Скалярные (<code>ROUND</code>, <code>UPPER</code>, <code>COALESCE</code>) работают построчно:
+        сколько строк, столько значений. Агрегатные (<code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>) сворачивают
+        набор строк в одно число — в этом и причина, почему им нужно место, где строки уже собраны. Оконные
+        (<code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG</code>, <code>SUM() OVER (...)</code>) строки не убирают: каждая строка остаётся,
+        а рядом появляется вычисленное значение.</p>
+
+        <p><b>7. Три сообщения об ошибках, которые встретятся.</b></p>
+        <ul>
+          <li><code>misuse of aggregate</code> — агрегат стоит там, где групп ещё нет (чаще всего в <code>WHERE</code>).</li>
+          <li><code>no such column</code> — ссылка на колонку или псевдоним, которого на этом шаге не существует.</li>
+          <li><code>row value misused</code> — сравнение скаляра с набором колонок: подзапрос вернул больше одного значения там, где ждут одно.</li>
+        </ul>
+
+        <p><b>8. Самопроверка до нажатия «Проверить».</b> Перед запуском назови себе: сколько строк ожидаешь, какие колонки
+        и какие значения в первой строке. После запуска сравни. Расхождение — не повод переписывать запрос наугад:
+        это факт, который надо объяснить (не та фильтрация, не тот JOIN, не та группировка).</p>
+
+        <p><b>9. Как читать чужой запрос.</b> Иди по шагам порядка вычисления, а не по тексту: сначала <code>FROM</code> и <code>JOIN</code>
+        (какие строки на входе), потом <code>WHERE</code> (что отброшено), потом <code>GROUP BY</code> (что стало группой),
+        и только потом <code>SELECT</code>. Так видно, где именно теряются или размножаются строки.</p>
+      `,
+      examples: [
+        {
+          caption: "Группировка: строки становятся группами",
+          sql: `SELECT pharmacy_id,
+       SUM(qty * price) AS revenue,
+       COUNT(*) AS sales
+FROM sale
+GROUP BY pharmacy_id
+ORDER BY revenue DESC;`,
+          note: "На входе 8 строк, на выходе 4 — по одной на группу. <code>SUM</code> и <code>COUNT</code> посчитаны внутри каждой группы, а не по всей таблице."
+        },
+        {
+          caption: "Агрегат в WHERE: ошибка",
+          sql: `SELECT pharmacy_id,
+       SUM(qty * price) AS revenue
+FROM sale
+WHERE revenue > 3000
+GROUP BY pharmacy_id;`,
+          note: "Падает с <code>misuse of aggregate: sum()</code>. <code>WHERE</code> вычисляется до <code>GROUP BY</code> и до <code>SELECT</code>, поэтому ни групп, ни псевдонима агрегата на этом шаге не существует. В SQLite псевдоним простого выражения в <code>WHERE</code> иногда сработает как расширение, а в PostgreSQL — нет; агрегат не разрешён нигде. Ошибка здесь ожидаема и показывает порядок вычисления."
+        },
+        {
+          caption: "Условие на агрегат — после группировки",
+          sql: `SELECT pharmacy_id,
+       SUM(qty * price) AS revenue
+FROM sale
+GROUP BY pharmacy_id
+HAVING SUM(qty * price) > 3000
+ORDER BY revenue DESC;`,
+          note: "Тот же фильтр в <code>WHERE</code> упал бы: там групп ещё нет. <code>HAVING</code> работает уже с готовыми группами."
+        }
+      ]
+    },
     {
       n: 1,
       title: "SELECT, WHERE, ORDER BY",
@@ -770,6 +1038,7 @@ ORDER BY d.d;`,
   ];
 
   const BLOCKS = [
+    { n: 0, title: "Анатомия запроса и отладка", know: "порядок вычисления, строки и группы, области видимости, ошибки" },
     { n: 1, title: "SELECT, WHERE, ORDER BY", know: "выбор колонок, фильтр, сортировка" },
     { n: 2, title: "JOIN", know: "INNER JOIN, ON, алиасы таблиц" },
     { n: 3, title: "GROUP BY, HAVING", know: "агрегаты, группировка по нескольким колонкам, HAVING" },

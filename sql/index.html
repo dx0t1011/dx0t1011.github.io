@@ -502,6 +502,72 @@
   footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
   footer a:hover { color: var(--accent); border-color: var(--accent); }
 
+  [hidden] { display: none !important; }
+
+  /* поиск */
+  .search { display: flex; gap: .6rem; align-items: center; margin: .9rem 0 0; }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: .55rem .8rem;
+    font: inherit;
+    font-size: .92rem;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: transparent; }
+  .q-count { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+
+  /* свёрнутая задача */
+  .task { display: block; padding: 0; }
+  .task > details.shell { padding: 1rem 1.1rem; }
+  details.shell > summary { list-style: none; display: grid; gap: .25rem; cursor: pointer; }
+  details.shell > summary::-webkit-details-marker { display: none; }
+  details.shell > summary h3 { margin: 0; font-size: 1rem; padding-right: 1.2rem; position: relative; width: 100%; }
+  details.shell > summary h3::after {
+    content: "▸";
+    position: absolute;
+    right: 0;
+    top: 0;
+    color: var(--muted);
+    font-size: .85em;
+    transition: transform 160ms cubic-bezier(.2,.8,.2,1);
+  }
+  details.shell[open] > summary h3::after { content: "▾"; }
+  .task-body { display: grid; gap: .55rem; margin-top: .75rem; }
+  .block-group[hidden] { display: none; }
+  .blk-count { float: right; font: 500 .72rem/1.2 var(--mono); color: var(--muted); letter-spacing: 0; }
+  .block-done .blk-count { color: var(--ok); }
+  .answer {
+    width: 12rem;
+    padding: .45rem .7rem;
+    font: inherit;
+    font-size: .92rem;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .choices { display: grid; gap: .35rem; }
+  .choice {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: .9rem;
+    color: var(--soft);
+    cursor: pointer;
+  }
+  .choice:hover { background: #f0ece3; }
+  .choice input { margin: .25rem 0 0; }
+  .solution { border-top: 1px dashed var(--line); padding-top: .5rem; margin-top: .2rem; }
+  .result-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
@@ -518,11 +584,17 @@
     <h1>SQL-тренировка: аптечная сеть</h1>
     <p class="lead">
       Сначала урок с теорией и живыми примерами, потом задачи на эту тему. Пиши запрос прямо здесь — он выполняется
-      на настоящей базе в браузере и проверяется автоматически. Решения спрятаны под спойлер.
+      на настоящей базе в браузере и проверяется автоматически. Решённые задачи сворачиваются, решения — под спойлером.
     </p>
+    <div class="search">
+      <input id="q" type="search" placeholder="Поиск по задачам и урокам — Ctrl/⌘K" autocomplete="off" spellcheck="false" aria-label="Поиск по задачам и урокам">
+      <span id="q-count" class="q-count" aria-live="polite"></span>
+    </div>
     <div class="top">
-      <span>Решено: <b id="progress">0 из 15</b></span>
-      <span>9 уроков · 15 задач</span>
+      <span>Решено: <b id="progress">0 из 0</b></span>
+      <span id="stats"></span>
+      <button type="button" id="next-open">К следующей</button>
+      <button type="button" id="collapse-all">Свернуть решённые</button>
       <button type="button" id="reset-db">Сбросить базу</button>
       <button type="button" id="reset-progress">Сбросить прогресс</button>
     </div>
@@ -614,40 +686,48 @@
 (() => {
   "use strict";
 
-  const STORE = "sql-training-progress-v1";
+  const STORE = "sql-training-progress-v2";
+  const LEGACY_STORE = "sql-training-progress-v1";
   const { seed, tasks, lessons, blocks } = window.SQL_TRAINING;
 
   let SQL = null;
   let db = null;
-  let expected = {};          // id -> {columns, values}
-  let lessonResults = {};     // "n-i" -> {columns, values} | {error}
-  const schemaData = {};      // таблица -> {columns, values}
+  const expected = {};          // id -> {columns, values}
+  const lessonResults = {};     // "n-i" -> {columns, values} | {error}
+  const schemaData = {};        // таблица -> {columns, values}
   const TABLE_ORDER = ["pharmacy", "drug", "sale"];
-  let passed = loadProgress();
+  let state = loadState();
 
   const root = document.getElementById("tasks-root");
   const progressEl = document.getElementById("progress");
+  const statsEl = document.getElementById("stats");
+  const searchEl = document.getElementById("q");
+  const qCount = document.getElementById("q-count");
 
-  // ── состояние прогресса ───────────────────────────────────
-  function loadProgress() {
+  // ── состояние ─────────────────────────────────────────────
+  function loadState() {
     try {
       const raw = localStorage.getItem(STORE);
-      const s = raw ? JSON.parse(raw) : null;
-      return s && typeof s === "object" ? s : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function saveProgress() {
-    try {
-      localStorage.setItem(STORE, JSON.stringify(passed));
+      if (raw) {
+        const s = JSON.parse(raw);
+        return { passed: s.passed || {}, queries: s.queries || {} };
+      }
+      // миграция со старой версии (плоская карта id -> true)
+      const old = localStorage.getItem(LEGACY_STORE);
+      if (old) {
+        const s = JSON.parse(old);
+        if (s && typeof s === "object" && !Array.isArray(s)) {
+          return { passed: s, queries: {} };
+        }
+      }
     } catch (e) {}
+    return { passed: {}, queries: {} };
   }
 
-  function updateProgress() {
-    const done = tasks.filter(t => passed[t.id]).length;
-    progressEl.textContent = done + " из " + tasks.length;
+  function saveState() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify(state));
+    } catch (e) {}
   }
 
   // ── база ───────────────────────────────────────────────────
@@ -657,13 +737,20 @@
     return d;
   }
 
-  function runQuery(query) {
-    const res = db.exec(query);
-    // берём последний набор, в котором есть строки
+  function runOn(d, query) {
+    const res = d.exec(query);
     for (let i = res.length - 1; i >= 0; i--) {
       if (res[i].values.length) return res[i];
     }
     return res.length ? res[res.length - 1] : null;
+  }
+
+  function runQuery(query, task) {
+    if (task && task.scratch) {
+      const d = newDb();
+      try { return runOn(d, query); } finally { d.close(); }
+    }
+    return runOn(db, query);
   }
 
   // ── сравнение ──────────────────────────────────────────────
@@ -698,7 +785,6 @@
     box.className = "scroller result";
     const table = document.createElement("table");
 
-    // колонка числовая, если в ней есть хотя бы одно число и нет текста
     const sample = res.values.slice(0, 20);
     const numeric = res.columns.map((_, ci) => {
       let seen = false;
@@ -757,47 +843,42 @@
     while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  // ── карточка урока ─────────────────────────────────────────
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  // ── урок ───────────────────────────────────────────────────
   function lessonCard(lesson) {
     const box = document.createElement("section");
     box.className = "lesson";
     box.id = "lesson-" + lesson.n;
 
-    const label = document.createElement("span");
-    label.className = "top-label";
-    label.textContent = "урок " + lesson.n;
+    box.dataset.search = [lesson.title, lesson.intro.replace(/<[^>]+>/g, " ")]
+      .join(" ").toLowerCase();
 
-    const h3 = document.createElement("h3");
-    h3.textContent = lesson.title;
+    box.append(el("span", "top-label", "урок " + lesson.n));
+    box.append(el("h3", "", lesson.title));
 
-    const intro = document.createElement("div");
-    intro.className = "intro";
+    const intro = el("div", "intro");
     intro.innerHTML = lesson.intro;
-
-    box.append(label, h3, intro);
+    box.appendChild(intro);
 
     lesson.examples.forEach((ex, i) => {
-      const card = document.createElement("div");
-      card.className = "example";
-
-      const block = document.createElement("div");
-      block.className = "sqlblock";
-      const cap = document.createElement("span");
-      cap.className = "sqlblock-label";
-      cap.textContent = ex.caption;
+      const card = el("div", "example");
+      const block = el("div", "sqlblock");
+      block.append(el("span", "sqlblock-label", ex.caption));
       const pre = document.createElement("pre");
       const code = document.createElement("code");
       code.textContent = ex.sql;
       pre.appendChild(code);
-      block.append(cap, pre);
+      block.appendChild(pre);
 
-      const resLabel = document.createElement("span");
-      resLabel.className = "result-label";
-      resLabel.textContent = "Результат на этой базе";
+      card.append(block, el("span", "result-label", "Результат на этой базе"));
 
       const res = lessonResults[lesson.n + "-" + i];
-
-      card.append(block, resLabel);
       if (!res) {
         card.appendChild(msg("Пример не выполнился.", "err"));
       } else if (res.error) {
@@ -806,15 +887,11 @@
         card.appendChild(msg("Строк нет — команда изменила схему или данные, но ничего не вернула.", "info"));
       } else {
         card.appendChild(tableNode(res));
-        const cnt = document.createElement("p");
-        cnt.className = "note";
-        cnt.textContent = "Строк: " + res.values.length;
-        card.appendChild(cnt);
+        card.appendChild(el("p", "note", "Строк: " + res.values.length));
       }
 
       if (ex.note) {
-        const note = document.createElement("p");
-        note.className = "note";
+        const note = el("p", "note");
         note.innerHTML = ex.note;
         card.appendChild(note);
       }
@@ -830,10 +907,13 @@
     "HAVING ORDER LIMIT OFFSET AS AND OR NOT IN IS NULL EXISTS WITH CASE WHEN THEN ELSE END " +
     "DISTINCT UNION ALL BETWEEN LIKE ASC DESC CROSS CREATE TABLE ALTER ADD COLUMN DROP RENAME TO " +
     "DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT USING OVER PARTITION " +
-    "RECURSIVE").split(" "));
+    "RECURSIVE EXPLAIN QUERY PLAN INDEX UNIQUE FOREIGN KEY REFERENCES RETURNING CONFLICT DO " +
+    "MATERIALIZED NOT").split(" "));
 
-  const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK COALESCE CAST ABS " +
-    "LENGTH SUBSTR UPPER LOWER STRFTIME DATE PRINTF IFNULL NULLIF").split(" "));
+  const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK DENSE_RANK LAG LEAD " +
+    "COALESCE NULLIF CAST ABS LENGTH SUBSTR UPPER LOWER STRFTIME DATE DATETIME JULIANDAY PRINTF " +
+    "IFNULL TRIM REPLACE TOTAL GROUP_CONCAT JSON_EXTRACT JSON_TYPE GENERATE_SERIES DATE_TRUNC " +
+    "NOW RANDOM").split(" "));
 
   function escapeHtml(str) {
     return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -896,18 +976,15 @@
   }
 
   function taskData(tables) {
-    const box = document.createElement("div");
-    box.className = "task-data" + (tables.length > 1 ? " two" : "");
+    const box = el("div", "task-data" + (tables.length > 1 ? " two" : ""));
 
     tables.forEach(t => {
       const cell = document.createElement("div");
-      const cap = document.createElement("span");
-      cap.className = "dcap";
+      const cap = el("span", "dcap");
       cap.innerHTML = "Таблица: <b>" + t + "</b>";
       cell.appendChild(cap);
       const res = schemaData[t];
       cell.appendChild(res ? tableNode(res) : msg("Нет данных.", "err"));
-      // широкая таблица (sale) — на всю ширину блока, узкие — в две колонки
       if (res && res.columns.length > 4) cell.style.gridColumn = "1 / -1";
       box.appendChild(cell);
     });
@@ -915,126 +992,177 @@
     return box;
   }
 
+  // ── задача ─────────────────────────────────────────────────
+  function taskKind(task) {
+    return task.kind || "query";
+  }
+
+  function taskSummary(task) {
+    return [task.title, task.prompt.replace(/<[^>]+>/g, " "), task.hint &&
+      task.hint.replace(/<[^>]+>/g, " ")].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function saveQuery(id, value) {
+    state.queries[id] = value;
+    saveState();
+  }
+
   function taskCard(task, index) {
+    const kind = taskKind(task);
     const card = document.createElement("article");
-    card.className = "task";
+    card.className = "task" + (state.passed[task.id] ? " is-passed" : "");
     card.id = "task-" + task.id;
+    card.dataset.search = taskSummary(task);
 
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    const n = document.createElement("span");
-    n.textContent = "задача " + (index + 1);
-    meta.appendChild(n);
-    const lvl = document.createElement("span");
-    lvl.textContent = "уровень " + task.block;
-    meta.appendChild(lvl);
+    const shell = document.createElement("details");
+    shell.className = "shell";
+    shell.open = !state.passed[task.id];
 
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    badge.textContent = "решено";
-    badge.hidden = !passed[task.id];
+    const summary = el("summary", "task-summary");
+    const meta = el("div", "meta");
+    meta.append(el("span", "", "задача " + (index + 1)));
+    meta.append(el("span", "", "уровень " + task.block));
+    const badge = el("span", "badge", "решено");
+    badge.hidden = !state.passed[task.id];
     badge.dataset.badge = task.id;
-    meta.appendChild(badge);
+    meta.append(badge);
+    summary.appendChild(meta);
+    summary.appendChild(el("h3", "", task.title));
+    shell.appendChild(summary);
 
-    const h3 = document.createElement("h3");
-    h3.textContent = task.title;
+    const body = el("div", "task-body");
+    shell.appendChild(body);
+    card.appendChild(shell);
 
-    const prompt = document.createElement("p");
-    prompt.className = "prompt";
+    const prompt = el("p", "prompt");
     prompt.innerHTML = task.prompt;
+    body.appendChild(prompt);
 
-    const hint = document.createElement("p");
-    hint.className = "hint";
-    hint.innerHTML = "<b>Подсказка:</b> " + task.hint;
+    if (task.hint) {
+      const hint = el("p", "hint");
+      hint.innerHTML = "<b>Подсказка:</b> " + task.hint;
+      body.appendChild(hint);
+    }
 
-    const label = document.createElement("label");
-    label.className = "hint";
-    label.htmlFor = "sql-" + task.id;
-    label.textContent = "Твой запрос";
+    const used = tablesUsedBy(task.ref || "");
+    if (used.length) body.appendChild(taskData(used));
 
-    const ta = document.createElement("textarea");
-    ta.id = "sql-" + task.id;
-    ta.spellcheck = false;
-    ta.value = passed[task.id] ? task.ref : "";
-    ta.placeholder = "SELECT ...";
-
-    const editor = document.createElement("div");
-    editor.className = "editor";
-    const hlPre = document.createElement("pre");
-    hlPre.className = "hl";
-    hlPre.setAttribute("aria-hidden", "true");
-    hlPre.appendChild(document.createElement("code"));
-    editor.append(hlPre, ta);
-    const syncHl = () => wireEditor(ta, hlPre);
-
-    const out = document.createElement("div");
-    out.className = "out";
-
-    const boolRow = document.createElement("div");
-    boolRow.className = "row";
-
-    const runBtn = document.createElement("button");
-    runBtn.type = "button";
-    runBtn.textContent = "Выполнить";
-
-    const checkBtn = document.createElement("button");
-    checkBtn.type = "button";
-    checkBtn.className = "primary";
-    checkBtn.textContent = "Проверить";
-
-    boolRow.append(runBtn, checkBtn);
-
+    // решение и эталонный результат — в свёрнутом блоке
     const det = document.createElement("details");
-    const sum = document.createElement("summary");
-    sum.textContent = "Решение и ожидаемый результат";
-    const body = document.createElement("div");
-    body.className = "body";
-    const block = document.createElement("div");
-    block.className = "sqlblock";
-    const lab = document.createElement("span");
-    lab.className = "sqlblock-label";
-    lab.textContent = "Решение";
-    const pre = document.createElement("pre");
-    const codeEl = document.createElement("code");
-    codeEl.textContent = task.ref;
-    pre.appendChild(codeEl);
-    block.append(lab, pre);
-    body.appendChild(block);
+    det.className = "solution";
+    const sum = el("summary", "", "Решение и ожидаемый результат");
+    det.appendChild(sum);
+    const sbody = el("div", "body");
+    if (task.ref) {
+      const block = el("div", "sqlblock");
+      block.append(el("span", "sqlblock-label", "Решение"));
+      const pre = document.createElement("pre");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = task.ref;
+      pre.appendChild(codeEl);
+      block.appendChild(pre);
+      sbody.appendChild(block);
+    }
+    if (task.solutionText) {
+      const p = el("p", "note");
+      p.innerHTML = task.solutionText;
+      sbody.appendChild(p);
+    }
     const exp = expected[task.id];
-    if (exp) body.appendChild(tableNode(exp));
-    det.append(sum, body);
+    if (exp && exp.columns.length) {
+      sbody.appendChild(el("span", "result-label", "Ожидаемый результат"));
+      sbody.appendChild(tableNode(exp));
+    }
+    det.appendChild(sbody);
 
-    const used = tablesUsedBy(task.ref);
-    const data = used.length ? taskData(used) : null;
+    const out = el("div", "out");
 
-    card.append(meta, h3, prompt, hint);
-    if (data) card.appendChild(data);
-    card.append(label, editor, boolRow, out, det);
-    syncHl();
+    if (kind === "choice") {
+      renderChoice();
+    } else if (kind === "numeric") {
+      renderNumeric();
+    } else {
+      renderQuery();
+    }
 
-    runBtn.addEventListener("click", () => {
-      clear(out);
-      let res;
-      try {
-        res = runQuery(ta.value);
-      } catch (e) {
-        out.appendChild(msg(String(e.message || e), "err"));
-        return;
-      }
-      if (!res) {
-        out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
-        return;
-      }
-      out.appendChild(tableNode(res));
-      out.appendChild(msg("Строк: " + res.values.length, "info"));
-    });
+    body.appendChild(det);
+    return card;
 
-    checkBtn.addEventListener("click", () => {
-      clear(out);
+    // ── query / error ───────────────────────────────────────
+    function renderQuery() {
+      const label = el("label", "hint", "Твой запрос");
+      label.htmlFor = "sql-" + task.id;
+
+      const ta = document.createElement("textarea");
+      ta.id = "sql-" + task.id;
+      ta.spellcheck = false;
+      ta.value = state.queries[task.id] || task.startQuery || "";
+      ta.placeholder = "SELECT ...";
+
+      const editor = el("div", "editor");
+      const hlPre = document.createElement("pre");
+      hlPre.className = "hl";
+      hlPre.setAttribute("aria-hidden", "true");
+      hlPre.appendChild(document.createElement("code"));
+      editor.append(hlPre, ta);
+      const sync = wireEditor(ta, hlPre);
+
+      let timer = null;
+      ta.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => saveQuery(task.id, ta.value), 500);
+      });
+
+      const row = el("div", "row");
+      const runBtn = el("button", "", "Выполнить");
+      runBtn.type = "button";
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.append(runBtn, checkBtn);
+
+      card.addEventListener("task:focus", () => {
+        shell.open = true;
+        ta.focus();
+        ta.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+
+      runBtn.addEventListener("click", () => {
+        clear(out);
+        let res;
+        try {
+          res = runQuery(ta.value, task);
+        } catch (e) {
+          out.appendChild(msg(String(e.message || e), "err"));
+          return;
+        }
+        if (!res) {
+          out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
+          return;
+        }
+        out.appendChild(tableNode(res));
+        out.appendChild(msg("Строк: " + res.values.length, "info"));
+      });
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        saveQuery(task.id, ta.value);
+        if (kind === "error") return checkError(ta.value);
+        return checkQuery(ta.value);
+      });
+
+      body.append(label, editor, row, out);
+      sync();
+    }
+
+    function checkQuery(value) {
       const want = expected[task.id];
+      if (!want) {
+        out.appendChild(msg("Для этой задачи не задан эталон.", "err"));
+        return;
+      }
       let res;
       try {
-        res = runQuery(ta.value);
+        res = runQuery(value, task);
       } catch (e) {
         out.appendChild(msg(String(e.message || e), "err"));
         return;
@@ -1056,46 +1184,195 @@
         out.appendChild(tableNode(res));
         return;
       }
-      passed[task.id] = true;
-      saveProgress();
+      markPassed();
+      out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
+      out.appendChild(tableNode(res));
+    }
+
+    function checkError(value) {
+      try {
+        runQuery(value, task);
+      } catch (e) {
+        const text = String(e.message || e);
+        const ok = text.toLowerCase().includes(String(task.expectError).toLowerCase());
+        if (ok) {
+          markPassed();
+          out.appendChild(msg("Верно. Сообщение: " + text, "ok"));
+        } else {
+          out.appendChild(msg("Ошибка есть, но другая: " + text, "err"));
+        }
+        return;
+      }
+      out.appendChild(msg("Запрос выполнился без ошибки, а должен упасть.", "err"));
+    }
+
+    // ── числовой ответ ──────────────────────────────────────
+    function renderNumeric() {
+      const label = el("label", "hint", "Твой ответ");
+      label.htmlFor = "num-" + task.id;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.id = "num-" + task.id;
+      input.className = "answer";
+      input.placeholder = "Число";
+      input.value = state.queries[task.id] || "";
+
+      const row = el("div", "row");
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.appendChild(checkBtn);
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        saveQuery(task.id, input.value);
+        const got = Number(String(input.value).replace(/\s+/g, "").replace(",", "."));
+        if (!isFinite(got)) {
+          out.appendChild(msg("Нужно число.", "err"));
+          return;
+        }
+        const want = Number(task.answer);
+        const tol = task.tolerance || 0;
+        if (Math.abs(got - want) <= tol) {
+          markPassed();
+          out.appendChild(msg("Верно: " + want + ".", "ok"));
+        } else {
+          out.appendChild(msg("Неверно. Попробуй ещё раз.", "err"));
+        }
+      });
+
+      body.append(label, input, row, out);
+    }
+
+    // ── выбор варианта ──────────────────────────────────────
+    function renderChoice() {
+      const list = el("div", "choices");
+      const name = "choice-" + task.id;
+      task.options.forEach((opt, i) => {
+        const lab = document.createElement("label");
+        lab.className = "choice";
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = String(i);
+        lab.append(input, el("span", "", opt.text));
+        list.appendChild(lab);
+      });
+
+      const row = el("div", "row");
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.appendChild(checkBtn);
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        const picked = list.querySelector("input:checked");
+        if (!picked) {
+          out.appendChild(msg("Выбери вариант.", "err"));
+          return;
+        }
+        const i = Number(picked.value);
+        if (task.options[i].correct) {
+          markPassed();
+          out.appendChild(msg("Верно.", "ok"));
+          if (task.explain) {
+            const p = el("p", "note");
+            p.innerHTML = task.explain;
+            out.appendChild(p);
+          }
+        } else {
+          out.appendChild(msg("Неверно.", "err"));
+        }
+      });
+
+      body.append(list, row, out);
+    }
+
+    function markPassed() {
+      state.passed[task.id] = true;
+      saveState();
       updateProgress();
       badge.hidden = false;
       card.classList.add("is-passed");
-      out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
-      out.appendChild(tableNode(res));
-    });
-
-    return card;
+      updateBlockCounts();
+    }
   }
 
-  // ── сборка страницы ────────────────────────────────────────
+  // ── прогресс ──────────────────────────────────────────────
+  function updateProgress() {
+    const done = tasks.filter(t => state.passed[t.id]).length;
+    progressEl.textContent = done + " из " + tasks.length;
+  }
+
+  function updateBlockCounts() {
+    document.querySelectorAll(".block-group").forEach(g => {
+      const list = tasks.filter(t => String(t.block) === g.dataset.block);
+      if (!list.length) return;
+      const done = list.filter(t => state.passed[t.id]).length;
+      const badge = g.querySelector(".blk-count");
+      if (badge) badge.textContent = done + "/" + list.length;
+      g.classList.toggle("block-done", done === list.length);
+    });
+  }
+
+  // ── поиск ──────────────────────────────────────────────────
+  function makeSearchText(node) {
+    return (node.dataset.search || "").toLowerCase();
+  }
+
+  function applyFilter(qRaw) {
+    const q = qRaw.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll(".block-group").forEach(g => {
+      let visible = 0;
+      g.querySelectorAll("[data-search]").forEach(node => {
+        const hit = !q || makeSearchText(node).includes(q);
+        node.hidden = !hit;
+        if (hit) visible++;
+      });
+      g.hidden = visible === 0;
+      if (visible) shown += visible;
+    });
+    qCount.textContent = q ? "найдено: " + shown : "";
+  }
+
+  // ── сборка страницы ───────────────────────────────────────
+  let seq = 0;
+
   function render() {
     const frag = document.createDocumentFragment();
-    let idx = 0;
+    seq = 0;
 
     blocks.forEach(b => {
       const list = tasks.filter(t => t.block === b.n);
       const theLesson = lessons.find(l => l.n === b.n);
       if (!list.length && !theLesson) return;
 
-      const sec = document.createElement("section");
-      sec.className = "block";
-      const h2 = document.createElement("h2");
-      h2.textContent = b.n + ". " + b.title;
-      const know = document.createElement("p");
-      know.className = "know";
-      know.innerHTML = "Нужно знать: <b>" + b.know + "</b>";
-      sec.append(h2, know);
-      frag.appendChild(sec);
+      const group = el("section", "block-group");
+      group.dataset.block = String(b.n);
 
-      if (theLesson) frag.appendChild(lessonCard(theLesson));
+      const sec = el("section", "block");
+      const h2 = el("h2", "", b.n + ". " + b.title);
+      const cnt = el("span", "blk-count", "");
+      h2.appendChild(cnt);
+      sec.append(h2);
+      if (b.know) {
+        const know = el("p", "know");
+        know.innerHTML = "Нужно знать: <b>" + b.know + "</b>";
+        sec.appendChild(know);
+      }
+      group.appendChild(sec);
 
-      list.forEach(t => frag.appendChild(taskCard(t, idx++)));
+      if (theLesson) group.appendChild(lessonCard(theLesson));
+      list.forEach(t => group.appendChild(taskCard(t, seq++)));
+      frag.appendChild(group);
     });
 
     clear(root);
     root.appendChild(frag);
     updateProgress();
+    updateBlockCounts();
+    if (searchEl.value) applyFilter(searchEl.value);
   }
 
   // ── песочница ──────────────────────────────────────────────
@@ -1122,17 +1399,52 @@
     });
   }
 
-  document.getElementById("reset-db").addEventListener("click", () => {
-    db = newDb();
-    document.getElementById("sb-out").replaceChildren();
-  });
+  // ── кнопки ────────────────────────────────────────────────
+  function wireControls() {
+    searchEl.addEventListener("input", () => applyFilter(searchEl.value));
+    searchEl.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        searchEl.value = "";
+        applyFilter("");
+        searchEl.blur();
+      }
+    });
+    document.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchEl.focus();
+        searchEl.select();
+      }
+    });
 
-  document.getElementById("reset-progress").addEventListener("click", () => {
-    if (!confirm("Сбросить отметки о решённых задачах?")) return;
-    passed = {};
-    saveProgress();
-    render();
-  });
+    document.getElementById("collapse-all").addEventListener("click", () => {
+      document.querySelectorAll(".task").forEach(card => {
+        const id = card.id.replace("task-", "");
+        if (state.passed[id]) card.querySelector("details.shell").open = false;
+      });
+    });
+
+    document.getElementById("next-open").addEventListener("click", () => {
+      const next = tasks.find(t => !state.passed[t.id]);
+      if (!next) return;
+      const card = document.getElementById("task-" + next.id);
+      card.querySelector("details.shell").open = true;
+      card.dispatchEvent(new Event("task:focus"));
+      card.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+
+    document.getElementById("reset-db").addEventListener("click", () => {
+      db = newDb();
+      document.getElementById("sb-out").replaceChildren();
+    });
+
+    document.getElementById("reset-progress").addEventListener("click", () => {
+      if (!confirm("Сбросить отметки о решённых задачах и сохранённые запросы?")) return;
+      state = { passed: {}, queries: {} };
+      saveState();
+      render();
+    });
+  }
 
   // ── старт ──────────────────────────────────────────────────
   initSqlJs({ locateFile: f => "vendor/" + f })
@@ -1140,24 +1452,23 @@
       SQL = lib;
       db = newDb();
 
-      // эталонные ответы считаем на чистой базе
       const ref = newDb();
       tasks.forEach(t => {
+        if (!t.ref) return;
         const res = ref.exec(t.ref);
         expected[t.id] = res.length ? res[res.length - 1] : { columns: [], values: [] };
       });
       ref.close();
 
-      // таблицы для блока данных рядом с задачами
       TABLE_ORDER.forEach(t => {
         const res = db.exec("SELECT * FROM " + t);
         schemaData[t] = res.length ? res[res.length - 1] : { columns: [], values: [] };
       });
 
-      // результаты примеров из уроков: DDL-урок — на отдельной базе
       lessons.forEach(l => {
+        const scratch = l.scratch || l.n === 8;
         l.examples.forEach((ex, i) => {
-          const d = l.n === 8 ? newDb() : db;
+          const d = scratch ? newDb() : db;
           try {
             const res = d.exec(ex.sql);
             lessonResults[l.n + "-" + i] = res.length
@@ -1166,17 +1477,20 @@
           } catch (e) {
             lessonResults[l.n + "-" + i] = { error: String(e.message || e) };
           }
-          if (l.n === 8) d.close();
+          if (scratch) d.close();
         });
       });
 
+      statsEl.textContent = lessons.length + " уроков · " + tasks.length + " задач";
       render();
       wireSandbox();
+      wireControls();
     })
     .catch(err => {
       root.innerHTML = '<p class="msg err">Не удалось загрузить движок SQL: ' + err + "</p>";
     });
 })();
+
 </script>
 </body>
 </html>
