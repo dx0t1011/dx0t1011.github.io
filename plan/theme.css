@@ -181,3 +181,24 @@ footer a:hover { color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .theme-row { display: none; } }
+
+.navlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.6;
+  padding: .5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 160ms ease;
+}
+.navlink:hover { transform: translateY(-1px); }
+.navlink:active { transform: translateY(0); box-shadow: var(--shadow-in); }
