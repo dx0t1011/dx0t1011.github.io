@@ -2370,7 +2370,11 @@ ORDER BY v.id`
         <p><b>9. Как читать чужой запрос.</b> Иди по шагам порядка вычисления, а не по тексту: сначала <code>FROM</code> и <code>JOIN</code>
         (какие строки на входе), потом <code>WHERE</code> (что отброшено), потом <code>GROUP BY</code> (что стало группой),
         и только потом <code>SELECT</code>. Так видно, где именно теряются или размножаются строки.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«Сначала вычисляются все элементы списка <code>FROM</code>. Если указано <code>WHERE</code>, все строки, не удовлетворяющие условию, удаляются из вывода. Если указано <code>GROUP BY</code>, оставшиеся строки объединяются в группы… Если присутствует <code>HAVING</code>, он удаляет группы, не удовлетворяющие условию. Выходные строки вычисляются с помощью выражений <code>SELECT</code>».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-SELECT" target="_blank" rel="noopener">PostgreSQL 19, «SELECT» — описание порядка обработки</a></p>
+        </div>`,
       examples: [
         {
           caption: "Группировка: строки становятся группами",
@@ -2447,7 +2451,11 @@ ORDER BY revenue DESC;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-sql.html" target="_blank" rel="noopener">PostgreSQL Tutorial 2 (SQL)</a>,
         <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener">SQLite: SELECT</a>,
-        <a href="https://www.sqlite.org/lang_expr.html" target="_blank" rel="noopener">SQLite: выражения</a>.</p>`,
+        <a href="https://www.sqlite.org/lang_expr.html" target="_blank" rel="noopener">SQLite: выражения</a>.</p>
+        <div class="source-quote">
+          <p>«После обработки предложения <code>FROM</code> каждая строка полученной виртуальной таблицы проверяется по условию поиска. Если результат условия истинен, строка сохраняется в выходной таблице; иначе (то есть если результат ложен или <code>NULL</code>) она отбрасывается».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-WHERE" target="_blank" rel="noopener">PostgreSQL 19, 7.2.2. The WHERE Clause</a></p>
+        </div>`,
       examples: [
         {
           caption: "Выбрать две колонки из таблицы",
@@ -2506,7 +2514,15 @@ WHERE is_rx = 1;`,
         строки, а он их сохраняет.</p>
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-join.html" target="_blank" rel="noopener">PostgreSQL: Joins Between Tables</a>,
-        <a href="https://www.sqlite.org/syntax/join-operator.html" target="_blank" rel="noopener">SQLite: join-operator</a>.</p>`,
+        <a href="https://www.sqlite.org/syntax/join-operator.html" target="_blank" rel="noopener">SQLite: join-operator</a>.</p>
+        <div class="source-quote">
+          <p>«Для каждой возможной комбинации строк из <code>T1</code> и <code>T2</code> (то есть декартова произведения) соединённая таблица содержит строку из всех колонок <code>T1</code>, за которыми идут все колонки <code>T2</code>. Если в таблицах N и M строк соответственно, в соединённой таблице будет N × M строк».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN" target="_blank" rel="noopener">PostgreSQL 19, 7.2.1.1. Joined Tables, CROSS JOIN</a></p>
+        </div>
+        <div class="source-quote">
+          <p>«<code>LEFT OUTER JOIN</code>: сначала выполняется внутреннее соединение. Затем для каждой строки <code>T1</code>, для которой не нашлось строки <code>T2</code> по условию соединения, добавляется соединённая строка со значениями <code>NULL</code> в колонках <code>T2</code>. Таким образом, в соединённой таблице всегда есть хотя бы одна строка для каждой строки <code>T1</code>».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN" target="_blank" rel="noopener">PostgreSQL 19, там же, LEFT OUTER JOIN</a></p>
+        </div>`,
       examples: [
         {
           caption: "INNER JOIN: к каждой продаже — аптека и город",
@@ -2570,7 +2586,15 @@ ORDER BY s.id;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-agg.html" target="_blank" rel="noopener">PostgreSQL: Aggregate Functions</a>,
         <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener">SQLite: SELECT</a>,
-        <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html" target="_blank" rel="noopener">PostgreSQL: GROUP BY и HAVING</a>.</p>`,
+        <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html" target="_blank" rel="noopener">PostgreSQL: GROUP BY и HAVING</a>.</p>
+        <div class="source-quote">
+          <p>«Смысл в том, чтобы объединить каждый набор строк с общими значениями в одну строку группы, представляющую все строки группы. Это делается, чтобы убрать избыточность в выводе и/или вычислить агрегаты по этим группам».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUP" target="_blank" rel="noopener">PostgreSQL 19, 7.2.3. The GROUP BY and HAVING Clauses</a></p>
+        </div>
+        <div class="source-quote">
+          <p>«В общем случае, если таблица сгруппирована, колонки, не перечисленные в <code>GROUP BY</code>, нельзя использовать, кроме как внутри агрегатных выражений».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUP" target="_blank" rel="noopener">PostgreSQL 19, там же</a></p>
+        </div>`,
       examples: [
         {
           caption: "Свернуть продажи до аптек",
@@ -2635,7 +2659,11 @@ ORDER BY pharmacy_id, sale_date;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/functions-subquery.html" target="_blank" rel="noopener">PostgreSQL: Subquery Expressions</a>,
         <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html" target="_blank" rel="noopener">PostgreSQL: Subqueries</a>,
-        <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener">SQLite: SELECT</a>.</p>`,
+        <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener">SQLite: SELECT</a>.</p>
+        <div class="source-quote">
+          <p>«Подзапросы, задающие производную таблицу, должны быть заключены в скобки. Им можно присвоить имя таблицы и, при желании, имена колонок… Согласно стандарту SQL имя таблицы для подзапроса обязательно. PostgreSQL разрешает опускать <code>AS</code> и имя, но писать его — хорошая практика для кода, который может быть перенесён в другую систему».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-SUBQUERIES" target="_blank" rel="noopener">PostgreSQL 19, 7.2.1.3. Subqueries</a></p>
+        </div>`,
       examples: [
         {
           caption: "Скалярный подзапрос: сравнить со средним",
@@ -2709,7 +2737,11 @@ FROM (
 
         <p><b>Как читать чужой запрос с <code>WITH</code>.</b> Выпиши для каждого шага его вход и выход, проверь первый шаг отдельно,
         потом второй, и только потом читай основной запрос — он последний в цепочке. Рекурсивные CTE — отдельная тема, урок 9.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«<code>WITH</code> даёт способ записать вспомогательные операторы для использования в более крупном запросе. Эти операторы, которые часто называют общими табличными выражениями (CTE), можно рассматривать как определение временных таблиц, существующих только для одного запроса».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-with.html" target="_blank" rel="noopener">PostgreSQL 19, 7.8. WITH Queries</a></p>
+        </div>`,
       examples: [
         {
           caption: "Два шага вместо вложенной матрёшки",
@@ -2807,7 +2839,11 @@ ORDER BY pharmacy_id;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-window.html" target="_blank" rel="noopener">PostgreSQL: Window Functions</a>,
         <a href="https://www.postgresql.org/docs/current/functions-window.html" target="_blank" rel="noopener">PostgreSQL: Window Function Calls</a>,
-        <a href="https://www.sqlite.org/windowfunctions.html" target="_blank" rel="noopener">SQLite: Window Functions</a>.</p>`,
+        <a href="https://www.sqlite.org/windowfunctions.html" target="_blank" rel="noopener">SQLite: Window Functions</a>.</p>
+        <div class="source-quote">
+          <p>«Если запрос содержит оконные функции, они вычисляются после любой группировки, агрегации и фильтрации <code>HAVING</code>. То есть если запрос использует агрегаты, <code>GROUP BY</code> или <code>HAVING</code>, то строками, которые видят оконные функции, являются строки групп, а не исходные строки таблицы из <code>FROM</code>/<code>WHERE</code>».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-WINDOW" target="_blank" rel="noopener">PostgreSQL 19, 7.2.5. Window Function Processing</a></p>
+        </div>`,
       examples: [
         {
           caption: "Нумерация без разделения на группы",
@@ -2869,7 +2905,15 @@ ORDER BY pharmacy_id, rn;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/functions-conditional.html" target="_blank" rel="noopener">PostgreSQL: Conditional Expressions</a>,
         <a href="https://www.postgresql.org/docs/current/functions-math.html" target="_blank" rel="noopener">PostgreSQL: Math Functions</a>,
-        <a href="https://www.sqlite.org/lang_corefunc.html" target="_blank" rel="noopener">SQLite: Scalar Functions</a>.</p>`,
+        <a href="https://www.sqlite.org/lang_corefunc.html" target="_blank" rel="noopener">SQLite: Scalar Functions</a>.</p>
+        <div class="source-quote">
+          <p>«Обычные операторы сравнения дают <code>null</code> (означающий «неизвестно»), а не <code>true</code> или <code>false</code>, если любой из операндов равен <code>null</code>».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/functions-comparison.html#FUNCTIONS-COMPARISON-OP-TABLE" target="_blank" rel="noopener">PostgreSQL 19, 9.2. Comparison Functions and Operators</a></p>
+        </div>
+        <div class="source-quote">
+          <p>«Помимо <code>true</code> и <code>false</code>, результат логических выражений может быть <code>unknown</code>… Если <code>null</code> влияет на результат логического выражения, результат — ни истина, ни ложь, а неизвестно».</p>
+          <p class="src">— <a href="https://modern-sql.com/concept/three-valued-logic" target="_blank" rel="noopener">Modern SQL, Three-Valued Logic</a></p>
+        </div>`,
       examples: [
         {
           caption: "CASE: пометить строки",
@@ -2925,7 +2969,15 @@ FROM sale;`,
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
         <a href="https://www.sqlite.org/lang_createtable.html" target="_blank" rel="noopener">SQLite: CREATE TABLE</a>,
-        <a href="https://www.sqlite.org/datatype3.html" target="_blank" rel="noopener">SQLite: Datatypes</a>.</p>`,
+        <a href="https://www.sqlite.org/datatype3.html" target="_blank" rel="noopener">SQLite: Datatypes</a>.</p>
+        <div class="source-quote">
+          <p>«Типовая принадлежность (affinity) колонки — это рекомендуемый тип для данных, хранящихся в этой колонке. Важная мысль: тип рекомендуется, но не требуется».</p>
+          <p class="src">— <a href="https://www.sqlite.org/datatype3.html#type_affinity" target="_blank" rel="noopener">SQLite, 3.1. Type Affinity</a></p>
+        </div>
+        <div class="source-quote">
+          <p>«Тип колонки также влияет на то, как значения в этой колонке сортируются и группируются… и на то, как они преобразуются при сравнении».</p>
+          <p class="src">— <a href="https://www.sqlite.org/datatype3.html#type_conversions_prior_to_comparison" target="_blank" rel="noopener">SQLite, 3.2. Type Conversions Prior to Comparison</a></p>
+        </div>`,
       examples: [
         {
           caption: "Создать таблицу, наполнить, изменить",
@@ -2966,7 +3018,11 @@ SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'demo%';`,
         ряд чисел, календарь на период, обход дерева по <code>parent_id</code>. Это тот инструмент, которым закрывают «а где дни без продаж».</p>
         <p class="note">Источники: <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">SQLite: The WITH Clause</a>,
         <a href="https://www.postgresql.org/docs/current/queries-with.html" target="_blank" rel="noopener">PostgreSQL: WITH Queries</a>.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«Используя <code>RECURSIVE</code>, запрос <code>WITH</code> может ссылаться на свой собственный вывод… Общая форма рекурсивного запроса <code>WITH</code> всегда такова: нерекурсивный терм, затем <code>UNION</code> (или <code>UNION ALL</code>), затем рекурсивный терм, причём только рекурсивный терм может содержать ссылку на собственный вывод запроса».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/queries-with.html#QUERIES-WITH-RECURSIVE" target="_blank" rel="noopener">PostgreSQL 19, 7.8.2. Recursive Queries</a></p>
+        </div>`,
       examples: [
         {
           caption: "Ряд чисел от 1 до 10",
@@ -3048,7 +3104,11 @@ ORDER BY d.d;`,
         <p class="note">Источники: <a href="https://www.sqlite.org/optoverview.html" target="_blank" rel="noopener">SQLite: Query Optimizer Overview</a>,
         <a href="https://www.sqlite.org/queryplanner.html" target="_blank" rel="noopener">SQLite: The Query Planner</a>,
         <a href="https://use-the-index-luke.com/" target="_blank" rel="noopener">Use The Index, Luke</a>.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«<code>SCAN</code> используется для полного просмотра таблицы… <code>SEARCH</code> означает, что просматривается только подмножество строк таблицы».</p>
+          <p class="src">— <a href="https://www.sqlite.org/eqp.html#table_and_index_scans" target="_blank" rel="noopener">SQLite, 1.1. Table and Index Scans (EXPLAIN QUERY PLAN)</a></p>
+        </div>`,
       examples: [
         {
           caption: "Без индекса — SCAN",
@@ -3124,7 +3184,11 @@ WHERE sale_date >= '2026-11-01'
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/functions-conditional.html" target="_blank" rel="noopener">PostgreSQL: COALESCE/NULLIF</a>,
         <a href="https://www.sqlite.org/lang_corefunc.html" target="_blank" rel="noopener">SQLite: Scalar Functions</a>,
         <a href="https://www.sqlite.org/lang_datefunc.html" target="_blank" rel="noopener">SQLite: Date Functions</a>.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«Помимо <code>true</code> и <code>false</code>, результат логических выражений может быть <code>unknown</code>… Если <code>null</code> влияет на результат логического выражения, результат — ни истина, ни ложь, а неизвестно».</p>
+          <p class="src">— <a href="https://modern-sql.com/concept/three-valued-logic" target="_blank" rel="noopener">Modern SQL, Three-Valued Logic</a></p>
+        </div>`,
       examples: [
         {
           caption: "NULL в арифметике и COALESCE",
@@ -3194,7 +3258,11 @@ HAVING COUNT(*) > 1;`,
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
         <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener">PostgreSQL: Constraints</a>,
         <a href="https://www.sqlite.org/foreignkeys.html" target="_blank" rel="noopener">SQLite: Foreign Keys</a>.</p>
-      `,
+      
+        <div class="source-quote">
+          <p>«Типы данных — это способ ограничить род данных, которые можно хранить в таблице. Однако для многих приложений ограничение, которое они дают, слишком грубое… С этой целью SQL позволяет определять ограничения на колонки и таблицы. Ограничения дают вам такую степень контроля над данными в таблицах, какую вы захотите. Если пользователь попытается сохранить данные в колонке в нарушение ограничения, возникает ошибка. Это действует даже если значение пришло из определения значения по умолчанию».</p>
+          <p class="src">— <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener">PostgreSQL 19, 5.5. Constraints</a></p>
+        </div>`,
       examples: [
         {
           caption: "Таблица с ограничениями",
