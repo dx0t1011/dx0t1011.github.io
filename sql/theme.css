@@ -372,6 +372,20 @@ html[data-theme="dark"] .hl-fn { color: #7fc6dd; }
 html[data-theme="dark"] .hl-str { color: #a3c98a; }
 html[data-theme="dark"] .hl-num { color: #d9b083; }
 
+.hint-toggle { border: 0; padding: 0; margin: 0; }
+.hint-toggle > summary {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .32rem .7rem;
+  font-size: .8rem; font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+  box-shadow: var(--shadow-in);
+}
+.hint-toggle > summary:hover { color: var(--ink); }
+.hint-toggle[open] > summary { color: var(--ink); }
+.hint-body { margin-top: .45rem; padding: .55rem .8rem; font-size: .88rem; color: var(--soft); background: var(--surface-2); border-radius: var(--r-s); box-shadow: var(--shadow-in); }
+
 /* сообщения */
 .out { display: grid; gap: .5rem; }
 .out:empty { display: none; }

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
 <link rel="preload" href="fonts/manrope-lat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -507,9 +507,13 @@
     body.appendChild(prompt);
 
     if (task.hint) {
-      const hint = el("p", "hint");
-      hint.innerHTML = "<b>Подсказка:</b> " + task.hint;
-      body.appendChild(hint);
+      const hintBox = document.createElement("details");
+      hintBox.className = "hint-toggle";
+      hintBox.appendChild(el("summary", "", "Подсказка"));
+      const hintBody = el("div", "hint-body");
+      hintBody.innerHTML = task.hint;
+      hintBox.appendChild(hintBody);
+      body.appendChild(hintBox);
     }
 
     const used = tablesUsedBy(task.ref || "");
