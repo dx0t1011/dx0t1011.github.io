@@ -568,6 +568,24 @@
   .solution { border-top: 1px dashed var(--line); padding-top: .5rem; margin-top: .2rem; }
   .result-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 
+  /* журнал ошибок */
+  .journal { display: grid; gap: .7rem; margin: 1.4rem 0; }
+  .journal:empty { display: none; }
+  .journal-head { display: grid; gap: .4rem; }
+  .journal-head h2 { margin: 0; }
+  .journal-select { font: inherit; font-size: .85rem; padding: .4rem .6rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .journal-entry { display: grid; gap: .45rem; padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent-soft); border-radius: 14px; }
+  .journal-entry h3 { margin: 0; font-size: .98rem; }
+  .journal-query { margin: 0; max-height: 12rem; overflow: auto; font: 400 .8rem/1.5 var(--mono); }
+  .journal-rule-text { margin: 0; font-size: .9rem; color: var(--soft); }
+  .journal-prompt { display: grid; gap: .45rem; padding: .8rem .9rem; background: #f4f1e9; border: 1px solid var(--line); border-radius: 12px; }
+  .journal-prompt-title { margin: 0; font-weight: 600; font-size: .92rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chip { font-size: .8rem; padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--soft); cursor: pointer; }
+  .chip:hover { background: #f0ece3; }
+  .chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .journal-rule { width: 100%; padding: .5rem .7rem; font: inherit; font-size: .9rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
@@ -594,6 +612,7 @@
     <div class="top">
       <span>Решено: <b id="progress">0 из 0</b></span>
       <span id="stats"></span>
+      <button type="button" id="journal-jump">Журнал: 0</button>
       <button type="button" id="next-open">К следующей</button>
       <button type="button" id="collapse-all">Свернуть решённые</button>
       <button type="button" id="reset-db">Сбросить базу</button>
@@ -625,6 +644,8 @@
     <div class="out" id="sb-out"></div>
   </div>
 
+  <div id="journal-root" class="journal"></div>
+
   <div id="tasks-root"></div>
 
   <footer>
@@ -633,6 +654,7 @@
   </footer>
 </div>
 
+<script src="../journal.js"></script>
 <script src="tasks.js"></script>
 <script type="module">
 import { PGlite } from './vendor/index.js';
@@ -646,6 +668,11 @@ const expected = {};
 const lessonResults = {};
 const schemaData = {};
 let state = loadState();
+
+const J = window.SQLJournal;
+const ENGINE = "pg";
+let journal = J.load(window.localStorage);
+const journalFilters = { cause: "", dueOnly: false };
 
 const root = document.getElementById("tasks-root");
 const progressEl = document.getElementById("progress");
@@ -863,6 +890,54 @@ function taskData(tables) {
 function taskKind(t) { return t.kind || "query"; }
 function taskSummary(t) { return [t.title, t.prompt.replace(/<[^>]+>/g, " "), t.hint && t.hint.replace(/<[^>]+>/g, " ")].filter(Boolean).join(" ").toLowerCase(); }
 
+function saveJournal() { J.save(window.localStorage, journal); }
+
+function updateJournalCount() {
+  const st = J.stats(journal);
+  const btn = document.getElementById("journal-jump");
+  if (btn) btn.textContent = "Журнал: " + st.open + (st.due ? " · к повтору " + st.due : "");
+}
+
+function renderJournalSection() {
+  const box = document.getElementById("journal-root");
+  if (!box) return;
+  J.renderJournal(box, journal, {
+    engine: ENGINE,
+    filters: journalFilters,
+    onChange() { saveJournal(); renderJournalSection(); updateJournalCount(); },
+    onFilter(f) { Object.assign(journalFilters, f); renderJournalSection(); },
+    onJump(id) { jumpToTask(id); }
+  });
+}
+
+function jumpToTask(id) {
+  const card = document.getElementById("task-" + id);
+  if (!card) return;
+  const shell = card.querySelector("details.shell");
+  if (shell) shell.open = true;
+  card.scrollIntoView({ block: "center", behavior: "smooth" });
+  const ta = card.querySelector("textarea");
+  if (ta) ta.focus();
+}
+
+function offerJournal(task, failure, out) {
+  const node = J.promptNode(task, failure, data => {
+    J.record(journal, {
+      engine: ENGINE, taskId: task.id, taskTitle: task.title, block: task.block,
+      query: data.query, failure: data.failure, cause: data.cause, rule: data.rule
+    });
+    saveJournal(); renderJournalSection(); updateJournalCount();
+  });
+  out.appendChild(node);
+}
+
+function noteReview(task, out) {
+  const touched = J.markSuccess(journal, ENGINE, task.id);
+  if (!touched.length) return;
+  saveJournal(); renderJournalSection(); updateJournalCount();
+  out.appendChild(msg("Повторение засчитано: запись в журнале сдвинута.", "info"));
+}
+
 function markPassed(task, card, badge) {
   state.passed[task.id] = true;
   saveState();
@@ -970,23 +1045,33 @@ function taskCard(task, index) {
       if (kind === "error") {
         try {
           await runQuery(ta.value, task);
-          out.appendChild(msg("Запрос выполнился без ошибки, а должен упасть.", "err"));
+          const fail = "Запрос выполнился без ошибки, а должен упасть.";
+          out.appendChild(msg(fail, "err"));
+          offerJournal(task, fail, out);
         } catch (e) {
           const text = String(e.message || e);
-          if (text.toLowerCase().includes(String(task.expectError).toLowerCase())) { markPassed(task, card, badge); out.appendChild(msg("Верно. Сообщение: " + text, "ok")); }
-          else out.appendChild(msg("Ошибка есть, но другая: " + text, "err"));
+          if (text.toLowerCase().includes(String(task.expectError).toLowerCase())) {
+            markPassed(task, card, badge);
+            out.appendChild(msg("Верно. Сообщение: " + text, "ok"));
+            noteReview(task, out);
+          } else {
+            const fail = "Ошибка есть, но другая: " + text;
+            out.appendChild(msg(fail, "err"));
+            offerJournal(task, fail, out);
+          }
         }
         return;
       }
       const want = expected[task.id];
       let res;
-      try { res = await runQuery(ta.value, task); } catch (e) { out.appendChild(msg(String(e.message || e), "err")); return; }
-      if (!res || !res.values.length) { out.appendChild(msg("Строк нет. Нужно " + want.values.length + ".", "err")); return; }
-      if (res.columns.length !== want.columns.length) { out.appendChild(msg("Колонок " + res.columns.length + ", нужно " + want.columns.length + ".", "err")); out.appendChild(tableNode(res)); return; }
-      if (!sameRows(res.values, want.values, task.order)) { out.appendChild(msg("Не сходится. Строк у тебя " + res.values.length + ", нужно " + want.values.length + ".", "err")); out.appendChild(tableNode(res)); return; }
+      try { res = await runQuery(ta.value, task); } catch (e) { const text = String(e.message || e); out.appendChild(msg(text, "err")); offerJournal(task, text, out); return; }
+      if (!res || !res.values.length) { const text = "Строк нет. Нужно " + want.values.length + "."; out.appendChild(msg(text, "err")); offerJournal(task, text, out); return; }
+      if (res.columns.length !== want.columns.length) { const text = "Колонок " + res.columns.length + ", нужно " + want.columns.length + "."; out.appendChild(msg(text, "err")); out.appendChild(tableNode(res)); offerJournal(task, text, out); return; }
+      if (!sameRows(res.values, want.values, task.order)) { const text = "Не сходится. Строк у тебя " + res.values.length + ", нужно " + want.values.length + "."; out.appendChild(msg(text, "err")); out.appendChild(tableNode(res)); offerJournal(task, text, out); return; }
       markPassed(task, card, badge);
       out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
       out.appendChild(tableNode(res));
+      noteReview(task, out);
     });
 
     body.append(label, editor, row, out);
@@ -1126,6 +1211,11 @@ function wireControls() {
       if (state.passed[id]) { const s = card.querySelector("details.shell"); if (s) s.open = false; }
     });
   });
+  document.getElementById("journal-jump").addEventListener("click", () => {
+    const box = document.getElementById("journal-root");
+    if (box) box.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+
   document.getElementById("next-open").addEventListener("click", () => {
     const next = tasks.find(t => !state.passed[t.id]);
     if (!next) return;
@@ -1182,6 +1272,8 @@ async function boot() {
 
   statsEl.textContent = lessons.length + " урок · " + tasks.length + " задач";
   render();
+  renderJournalSection();
+  updateJournalCount();
   await wireSandbox();
   wireControls();
 }

@@ -679,6 +679,7 @@
             <li><b>9–12. Прикладное.</b> Рекурсивные CTE, индексы и <code>EXPLAIN QUERY PLAN</code>, грязные данные (NULL, даты, дубли, приведение типов), проектирование схемы.</li>
             <li><b>13. Postgres.</b> Отдельная страница на PGlite: настоящий PostgreSQL 19 в браузере — <code>RETURNING</code>, <code>ON CONFLICT</code>, <code>jsonb</code>, <code>date_trunc</code>, <code>AT TIME ZONE</code>, <code>FILTER</code>, <code>DISTINCT ON</code>, <code>generate_series</code>.</li>
             <li><b>14–15. Контрольные срезы.</b> По 15 смешанных задач без подсказок.</li>
+            <li><b>Журнал ошибок.</b> Обязательный артефакт: после неудачной проверки выбираешь причину и пишешь правило одной строкой, запись попадает в очередь повторения (1 → 3 → 7 → 21 день). Журнал общий для SQLite и Postgres-страниц, выгружается в Markdown.</li>
           </ul>
           <p class="gives"><b>Как проверять себя:</b> блок закрыт, когда задачи решены без подсказок и ты можешь объяснить, что происходит на каждом шаге.</p>
           <a href="../sql/" target="_blank" rel="noopener">SQL-тренировка (SQLite)</a> · <a href="../sql/pg/" target="_blank" rel="noopener">Postgres-тренировка (PGlite)</a>
