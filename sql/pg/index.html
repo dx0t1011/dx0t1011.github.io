@@ -605,7 +605,7 @@
   <p class="warn">
     Движок: <b>PostgreSQL 19</b> (PGlite). Отличия от SQLite-страницы: строгие типы, <code>timestamptz</code>,
     <code>jsonb</code>, <code>RETURNING</code>, <code>ON CONFLICT</code>, <code>FILTER</code>, <code>DISTINCT ON</code>,
-    <code>generate_series</code>. Внешние ключи и <code>CHECK</code> проверяются всегда.
+    <code>generate_series</code>. Внешние ключи и <code>CHECK</code> проверяются всегда. Ограничение: запрос выполняется в главном потоке, поэтому очень тяжёлый (<code>generate_series(1, 300000000)</code>) может подвесить вкладку — таких лучше не запускать.
   </p>
 
   <h2>Данные</h2>
@@ -662,30 +662,46 @@ function loadState() {
 }
 function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
-async function newDb() {
-  const d = new PGlite();
-  await d.exec(seed);
-  return d;
+function fmt(v) {
+  if (v === null || v === undefined) return v;
+  if (v instanceof Date) return v.toISOString().slice(0, 19).replace("T", " ");
+  if (Array.isArray(v)) return JSON.stringify(v);
+  if (typeof v === "object") return JSON.stringify(v);
+  return v;
 }
 
 function toRes(results) {
   for (let i = results.length - 1; i >= 0; i--) {
-    if (results[i].rows && results[i].rows.length) {
-      const r = results[i];
-      return { columns: r.fields.map(f => f.name), values: r.rows.map(row => r.fields.map(f => row[f.name])) };
+    const r = results[i];
+    if (r && r.fields && r.fields.length) {
+      const cols = r.fields.map(f => f.name);
+      const vals = r.rows.map(row => Array.isArray(row) ? row.map(fmt) : cols.map(name => fmt(row[name])));
+      return { columns: cols, values: vals };
     }
   }
-  if (!results.length) return null;
-  const r = results[results.length - 1];
-  return { columns: r.fields.map(f => f.name), values: r.rows.map(row => r.fields.map(f => row[f.name])) };
+  return null;
+}
+
+async function execRows(sql) {
+  // rowMode: array — иначе одинаковые имена колонок схлопываются в объект
+  return toRes(await db.exec(sql, { rowMode: "array" }));
+}
+
+async function ensureClean() {
+  await db.exec("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  await db.exec(seed);
 }
 
 async function runQuery(sql, task) {
   if (task && task.scratch) {
-    const d = await newDb();
-    try { return toRes(await d.exec(sql)); } finally { await d.close(); }
+    await ensureClean();
+    try {
+      return await execRows(sql);
+    } finally {
+      await ensureClean();
+    }
   }
-  return toRes(await db.exec(sql));
+  return execRows(sql);
 }
 
 function sameValue(a, b) {
@@ -1118,7 +1134,7 @@ function wireControls() {
     card.querySelector("textarea")?.focus();
     card.scrollIntoView({ block: "center", behavior: "smooth" });
   });
-  document.getElementById("reset-db").addEventListener("click", async () => { db = await newDb(); document.getElementById("sb-out").replaceChildren(); });
+  document.getElementById("reset-db").addEventListener("click", async () => { await ensureClean(); document.getElementById("sb-out").replaceChildren(); });
   document.getElementById("reset-progress").addEventListener("click", () => {
     if (!confirm("Сбросить отметки о решённых задачах и сохранённые запросы?")) return;
     state = { passed: {}, queries: {} }; saveState(); render();
@@ -1126,18 +1142,19 @@ function wireControls() {
 }
 
 async function boot() {
-  db = await newDb();
+  db = new PGlite();
+  await ensureClean();
 
   for (const t of tasks) {
     if (!t.ref) continue;
-    const d = await newDb();
     try {
-      const res = await d.exec(t.ref);
-      expected[t.id] = toRes(res) || { columns: [], values: [] };
+      if (t.scratch) await ensureClean();
+      expected[t.id] = (await execRows(t.ref)) || { columns: [], values: [] };
+      if (t.scratch) await ensureClean();
     } catch (e) {
       console.error("expected failed", t.id, e);
       expected[t.id] = { columns: [], values: [] };
-    } finally { await d.close(); }
+    }
   }
 
   for (const t of TABLE_ORDER) {
@@ -1153,15 +1170,15 @@ async function boot() {
 
   for (const l of lessons) {
     for (let i = 0; i < l.examples.length; i++) {
-      const d = await newDb();
       try {
-        const res = await d.exec(l.examples[i].sql);
-        lessonResults[l.n + "-" + i] = toRes(res) || { columns: [], values: [] };
+        await ensureClean();
+        lessonResults[l.n + "-" + i] = (await execRows(l.examples[i].sql)) || { columns: [], values: [] };
       } catch (e) {
         lessonResults[l.n + "-" + i] = { error: String(e.message || e) };
-      } finally { await d.close(); }
+      }
     }
   }
+  await ensureClean();
 
   statsEl.textContent = lessons.length + " урок · " + tasks.length + " задач";
   render();
