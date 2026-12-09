@@ -2302,7 +2302,50 @@ ORDER BY v.id`
 {"id": "cut2-b9-t5", "block": 15, "title": "Срез: Дни с продажами", "prompt": "Даты ноября, в которые были продажи: колонка <code>day</code>, по возрастанию. Ожидается 6 строк.", "order": true, "ref": "WITH RECURSIVE days(d) AS (\n  SELECT '2026-11-01'\n  UNION ALL\n  SELECT date(d, '+1 day') FROM days WHERE d < '2026-11-30'\n)\nSELECT days.d AS day\nFROM days\nJOIN sale ON sale.sale_date = days.d\nGROUP BY days.d\nORDER BY day"},
 {"id": "cut2-b10-t7", "block": 15, "title": "Срез: Каталог индексов таблицы", "prompt": "<p>Создайте на таблице <code>sale</code> два индекса: <code>idx_sale_date</code> по колонке <code>sale_date</code> и <code>idx_sale_drug</code> по колонке <code>drug_id</code>.</p><p>Затем выведите колонку <code>name</code> из <code>pragma_index_list('sale')</code>, отсортировав по <code>name</code>. Ожидается 2 строки.</p>", "order": true, "ref": "CREATE INDEX idx_sale_date ON sale(sale_date);\nCREATE INDEX idx_sale_drug ON sale(drug_id);\nSELECT name FROM pragma_index_list('sale') ORDER BY name", "scratch": true},
 {"id": "cut2-b11-t4", "block": 15, "title": "Срез: COALESCE: считаем количество, не теряя NULL", "prompt": "<p>Посчитайте суммарное количество (<code>qty</code>) по каждой аптеке. Колонка <code>pharmacy</code> содержит лишние пробелы, а <code>qty</code> — текст, в одной строке он равен NULL.</p><p>Выведите две колонки: <code>pharmacy</code> (без лишних пробелов) и <code>qty_total</code> (сумма числовых значений, NULL считается нулём). Отсортируйте по <code>pharmacy</code>. Ожидается 3 строки.</p>", "order": true, "ref": "SELECT TRIM(pharmacy) AS pharmacy, SUM(COALESCE(CAST(TRIM(qty) AS INTEGER),0)) AS qty_total\nFROM import_sale\nGROUP BY TRIM(pharmacy)\nORDER BY pharmacy", "scratch": false},
-{"id": "cut2-b12-t1", "block": 15, "title": "Срез: CREATE TABLE с ограничениями", "prompt": "<p>Создайте таблицу <code>supplier</code> со столбцами:</p><ul><li><code>id</code> — <code>INTEGER PRIMARY KEY</code>;</li><li><code>name</code> — <code>TEXT NOT NULL</code>;</li><li><code>city</code> — <code>TEXT</code> со значением по умолчанию <code>'Москва'</code>.</li></ul><p>Затем выведите <code>name</code>, <code>type</code>, <code>\"notnull\"</code> и <code>dflt_value</code> из <code>pragma_table_info('supplier')</code>, отсортировав по <code>cid</code>. Ожидается 3 строки и 4 колонки.</p>", "order": true, "ref": "CREATE TABLE supplier (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT DEFAULT 'Москва'\n);\nSELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('supplier') ORDER BY cid", "scratch": true}
+{"id": "cut2-b12-t1", "block": 15, "title": "Срез: CREATE TABLE с ограничениями", "prompt": "<p>Создайте таблицу <code>supplier</code> со столбцами:</p><ul><li><code>id</code> — <code>INTEGER PRIMARY KEY</code>;</li><li><code>name</code> — <code>TEXT NOT NULL</code>;</li><li><code>city</code> — <code>TEXT</code> со значением по умолчанию <code>'Москва'</code>.</li></ul><p>Затем выведите <code>name</code>, <code>type</code>, <code>\"notnull\"</code> и <code>dflt_value</code> из <code>pragma_table_info('supplier')</code>, отсортировав по <code>cid</code>. Ожидается 3 строки и 4 колонки.</p>", "order": true, "ref": "CREATE TABLE supplier (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  city TEXT DEFAULT 'Москва'\n);\nSELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('supplier') ORDER BY cid", "scratch": true},
+    {
+      id: "b2-t10",
+      block: 2,
+      title: "Аптеки без дорогих продаж",
+      prompt: "Колонки <code>name</code>, <code>sale_id</code>, <code>total</code>. Оставь продажи с суммой <code>qty * price &gt;= 2000</code>, но сохрани все аптеки: у аптек без такой продажи <code>sale_id</code> и <code>total</code> должны быть <code>NULL</code>. Сортировка — по <code>id</code> аптеки, затем по <code>total</code>. Ожидается 5 строк.",
+      hint: "Условие на правую таблицу ставится в <code>ON</code>: в <code>WHERE</code> оно выбросит аптеки без пары.",
+      order: true,
+      ref: `SELECT p.name, s.id AS sale_id, s.qty * s.price AS total
+FROM pharmacy AS p
+LEFT JOIN sale AS s
+  ON s.pharmacy_id = p.id
+ AND s.qty * s.price >= 2000
+ORDER BY p.id, total`
+    },
+    {
+      id: "b2-t11",
+      block: 2,
+      title: "Только аптеки с дорогой продажей",
+      prompt: "Только те аптеки, у которых есть хотя бы одна продажа с суммой <code>qty * price &gt;= 2000</code>: <code>name</code>, <code>sale_id</code>, <code>total</code>. Ожидается 3 строки, по возрастанию <code>sale_id</code>.",
+      hint: "Сравни с предыдущей задачей: здесь <code>NULL</code> в правой части должен отбрасываться, а не сохраняться.",
+      order: true,
+      ref: `SELECT p.name, s.id AS sale_id, s.qty * s.price AS total
+FROM pharmacy AS p
+LEFT JOIN sale AS s ON s.pharmacy_id = p.id
+WHERE s.qty * s.price >= 2000
+ORDER BY s.id`
+    },
+    {
+      id: "b11-t13",
+      block: 11,
+      kind: "choice",
+      title: "NOT IN и NULL",
+      prompt: "Что вернёт <code>SELECT 1 WHERE 1 NOT IN (1, NULL)</code>?",
+      hint: "Разверни условие: <code>1 &lt;&gt; 1 AND 1 &lt;&gt; NULL</code>.",
+      options: [
+        { text: "Ноль строк", correct: true },
+        { text: "Одну строку со значением <code>1</code>" },
+        { text: "Ошибку" },
+        { text: "Одну строку со значением <code>NULL</code>" }
+      ],
+      explain: "<code>1 &lt;&gt; 1</code> — <code>false</code>, а <code>1 &lt;&gt; NULL</code> — <code>NULL</code>; <code>false AND NULL</code> даёт <code>false</code>. Но для <code>NOT IN</code> это эквивалент «не найдено ничего определённого»: результат — <code>NULL</code>, а <code>WHERE</code> пропускает только <code>true</code>. Поэтому строк нет. <code>NOT EXISTS</code> такой проблемы не имеет."
+    }
+
   ];
 
   // ── мини-уроки: теория + пример, который выполняется на этой же базе ──
@@ -2518,9 +2561,29 @@ WHERE is_rx = 1;`,
         <p><b>Self-join.</b> Таблицу можно соединить с собой, дав ей два разных псевдонима: <code>sale a JOIN sale b</code>.
         Так отвечают на вопросы «сравни строку с другой строкой той же таблицы».</p>
 
+        <p><b>NULL в LEFT JOIN — это результат соединения, а не данные.</b> Если пары справа нет, <code>LEFT JOIN</code>
+        сам подставляет <code>NULL</code> во все колонки правой таблицы. В таблице <code>sale</code> этих NULL не было —
+        их создал сам <code>LEFT JOIN</code>. Поэтому «аптека без продаж» выглядит как строка с названием и <code>NULL</code>
+        в колонках <code>s.*</code>.</p>
+
+        <p><b>Условие в <code>ON</code> или в <code>WHERE</code> — принципиальная разница.</b> Условие в <code>ON</code>
+        решает, что считать парой: строка слева остаётся в любом случае. Условие в <code>WHERE</code> применяется уже после
+        соединения и может выбросить строки с <code>NULL</code> — потому что <code>NULL &gt;= 2000</code> даёт <code>NULL</code>,
+        а <code>WHERE</code> пропускает только <code>true</code>. Так <code>LEFT JOIN</code> превращается в <code>INNER</code>.
+        На данных тренажёра: условие в <code>ON</code> даёт 5 строк (две аптеки с <code>NULL</code>), то же условие в
+        <code>WHERE</code> — 3 строки.</p>
+
+        <p><b>COUNT после LEFT JOIN.</b> <code>COUNT(*)</code> считает и ту строку, которую создало соединение, поэтому
+        у аптеки без пары будет 1. <code>COUNT(s.id)</code> считает только не-<code>NULL</code> значения и даёт 0.
+        Отсюда правило: «сколько продаж» после <code>LEFT JOIN</code> — всегда <code>COUNT(правая.id)</code>.</p>
+
+        <p><b>Как рассуждать перед запросом.</b> Два вопроса по порядку: 1) какие строки обязаны остаться в результате
+        (это определяет, <code>LEFT</code> или <code>INNER</code>); 2) условие про правую таблицу должно сохранять строку
+        без пары или отбрасывать её — сохранять → <code>ON</code>, отбрасывать → <code>WHERE</code>.</p>
+
         <p><b>Ошибки, которые встречаются чаще всего:</b> забыли <code>ON</code>; соединили не по той колонке; написали условие
         на правую таблицу в <code>WHERE</code> после <code>LEFT JOIN</code>; посчитали, что <code>LEFT JOIN</code> «добавляет»
-        строки, а он их сохраняет.</p>
+        строки, а он их сохраняет; сравнили <code>NULL</code> через <code>=</code> вместо <code>IS NULL</code>.</p>
 
         <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-join.html" target="_blank" rel="noopener">PostgreSQL: Joins Between Tables</a>,
         <a href="https://www.sqlite.org/syntax/join-operator.html" target="_blank" rel="noopener">SQLite: join-operator</a>.</p>
@@ -2549,6 +2612,29 @@ LEFT JOIN sale AS s ON s.pharmacy_id = p.id
 GROUP BY p.name
 ORDER BY sales DESC;`,
           note: "<code>COUNT(s.id)</code> считает только найденные строки, поэтому у аптеки без продаж будет 0, а не 1. <code>COUNT(*)</code> в <code>LEFT JOIN</code> посчитал бы и пустую строку — классическая ловушка."
+        },
+        {
+          caption: "Условие в ON: аптеки без пары остаются",
+          sql: `SELECT p.name, s.id AS sale_id, s.qty * s.price AS total
+FROM pharmacy AS p
+LEFT JOIN sale AS s
+  ON s.pharmacy_id = p.id
+ AND s.qty * s.price >= 2000
+ORDER BY p.id, total;`,
+          note: "5 строк: у аптек №1 и №4 нет продаж дороже 2000, поэтому справа <code>NULL</code>. Соединение не выбросило их из результата."
+        },
+        {
+          caption: "COUNT(*) и COUNT(s.id) на том же соединении",
+          sql: `SELECT p.name,
+       COUNT(*) AS rows_count,
+       COUNT(s.id) AS sales
+FROM pharmacy AS p
+LEFT JOIN sale AS s
+  ON s.pharmacy_id = p.id
+ AND s.qty * s.price >= 2000
+GROUP BY p.id
+ORDER BY p.id;`,
+          note: "У аптеки без пары <code>COUNT(*)</code> = 1 (строка есть), а <code>COUNT(s.id)</code> = 0 (значения нет). Поэтому «число продаж» считается по правой колонке."
         },
         {
           caption: "Три таблицы: продажа + препарат",
@@ -3161,6 +3247,25 @@ WHERE sale_date >= '2026-11-01'
         сравнение с <code>NULL</code> — тоже <code>NULL</code>. Строка проходит <code>WHERE</code> только при <code>true</code>,
         поэтому <code>WHERE price = NULL</code> не вернёт ничего; нужно <code>IS NULL</code>.</p>
 
+        <p><b>Трёхзначная логика.</b> Условие может быть <code>true</code>, <code>false</code> или <code>NULL</code>
+        («неизвестно»). <code>NULL = NULL</code> — это <code>NULL</code>; <code>NULL + 1</code> — <code>NULL</code>;
+        <code>NULL OR true</code> — <code>true</code>; <code>NULL AND false</code> — <code>false</code>;
+        <code>NOT NULL</code> — снова <code>NULL</code>. <code>WHERE</code> пропускает строку только при <code>true</code>,
+        поэтому сравнение с <code>NULL</code> отбрасывает всё. Проверка — только <code>IS NULL</code> / <code>IS NOT NULL</code>.</p>
+
+        <p><b>NULL в агрегатах.</b> <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>,
+        <code>COUNT(колонка)</code> игнорируют <code>NULL</code>. <code>COUNT(*)</code> считает строки. <code>AVG</code>
+        делит на число не-<code>NULL</code> значений, а не на число строк. <code>SUM</code> по одним <code>NULL</code>
+        даёт <code>NULL</code>, а не 0 — поэтому пропуск заменяют до агрегата: <code>COALESCE(qty, 0)</code>.</p>
+
+        <p><b>NULL в GROUP BY и DISTINCT.</b> Для группировки все <code>NULL</code> считаются одинаковыми и попадают
+        в одну группу; <code>DISTINCT</code> тоже оставляет один <code>NULL</code>. Но при сравнении <code>NULL = NULL</code>
+        по-прежнему «неизвестно»: «равны для группировки» не значит «равны в предикате».</p>
+
+        <p><b>NULL из LEFT JOIN.</b> <code>NULL</code> в правой таблице после <code>LEFT JOIN</code> — это не данные,
+        а результат соединения. Условие на правую таблицу в <code>ON</code> сохраняет строки без пары, в <code>WHERE</code> —
+        выбрасывает их. Подробный разбор — в уроке 2.</p>
+
         <p><b>Замена NULL.</b> <code>COALESCE(x, 0)</code> возвращает первое не-<code>NULL</code> значение. В SQLite то же
         делает <code>IFNULL(x, 0)</code>. Так считают суммы, где пропуск означает ноль.</p>
 
@@ -3199,6 +3304,15 @@ WHERE sale_date >= '2026-11-01'
           <p class="src">— <a href="https://modern-sql.com/concept/three-valued-logic" target="_blank" rel="noopener">Modern SQL, Three-Valued Logic</a></p>
         </div>`,
       examples: [
+        {
+          caption: "Трёхзначная логика в действии",
+          sql: `SELECT NULL = NULL      AS eq,
+       NULL IS NULL     AS is_null,
+       (NULL OR 1)      AS or_true,
+       (NULL AND 0)     AS and_false,
+       (1 NOT IN (1, NULL)) AS not_in;`,
+          note: "<code>eq</code> — <code>NULL</code>, а не <code>true</code>. Поэтому сравнение с <code>NULL</code> не срабатывает, а <code>NOT IN</code> со списком, где есть <code>NULL</code>, не возвращает ничего."
+        },
         {
           caption: "NULL в арифметике и COALESCE",
           sql: `SELECT id, qty,
