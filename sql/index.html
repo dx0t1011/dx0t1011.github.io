@@ -521,8 +521,8 @@
       на настоящей базе в браузере и проверяется автоматически. Решения спрятаны под спойлер.
     </p>
     <div class="top">
-      <span>Решено: <b id="progress">0 из 11</b></span>
-      <span>8 уроков · 11 задач</span>
+      <span>Решено: <b id="progress">0 из 14</b></span>
+      <span>9 уроков · 14 задач</span>
       <button type="button" id="reset-db">Сбросить базу</button>
       <button type="button" id="reset-progress">Сбросить прогресс</button>
     </div>
@@ -829,10 +829,11 @@
   const SQL_KEYWORDS = new Set(("SELECT FROM WHERE JOIN INNER LEFT RIGHT FULL OUTER ON GROUP BY " +
     "HAVING ORDER LIMIT OFFSET AS AND OR NOT IN IS NULL EXISTS WITH CASE WHEN THEN ELSE END " +
     "DISTINCT UNION ALL BETWEEN LIKE ASC DESC CROSS CREATE TABLE ALTER ADD COLUMN DROP RENAME TO " +
-    "DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT USING OVER PARTITION").split(" "));
+    "DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT USING OVER PARTITION " +
+    "RECURSIVE").split(" "));
 
   const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK COALESCE CAST ABS " +
-    "LENGTH SUBSTR UPPER LOWER STRFTIME").split(" "));
+    "LENGTH SUBSTR UPPER LOWER STRFTIME DATE PRINTF IFNULL NULLIF").split(" "));
 
   function escapeHtml(str) {
     return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

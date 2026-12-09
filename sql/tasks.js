@@ -244,6 +244,72 @@ WHERE s.sale_date >= '2026-11-01'
   AND s.sale_date < '2026-12-01'
 GROUP BY p.city
 ORDER BY rx_share DESC`
+    },
+    {
+      id: "t12",
+      block: 9,
+      title: "Все даты ноября",
+      prompt: "Одна колонка <code>day</code> — все 30 дат ноября 2026, по возрастанию. Ожидается 30 строк.",
+      hint: "Стартовая часть — литерал первой даты, шаг — <code>date(d, '+1 day')</code>. Остановка: <code>WHERE d &lt; '2026-11-30'</code>, иначе цикл не закончится.",
+      order: true,
+      ref: `WITH RECURSIVE days(d) AS (
+  SELECT '2026-11-01'
+  UNION ALL
+  SELECT date(d, '+1 day')
+  FROM days
+  WHERE d < '2026-11-30'
+)
+SELECT d AS day
+FROM days
+ORDER BY day`
+    },
+    {
+      id: "t13",
+      block: 9,
+      title: "Выручка по дням, включая пустые",
+      prompt: "За ноябрь: <code>day</code> и <code>revenue</code> — выручка дня, у дней без продаж ноль. 30 строк по возрастанию даты.",
+      hint: "Ряд дат — источник строк, продажи приклеиваются <code>LEFT JOIN</code> по дате. <code>SUM</code> по пустому дню даст <code>NULL</code>, а нужен 0.",
+      order: true,
+      ref: `WITH RECURSIVE days(d) AS (
+  SELECT '2026-11-01'
+  UNION ALL
+  SELECT date(d, '+1 day')
+  FROM days
+  WHERE d < '2026-11-30'
+)
+SELECT d.d AS day,
+       COALESCE(SUM(s.qty * s.price), 0) AS revenue
+FROM days AS d
+LEFT JOIN sale AS s ON s.sale_date = d.d
+GROUP BY d.d
+ORDER BY d.d`
+    },
+    {
+      id: "t14",
+      block: 9,
+      title: "Нарастающий итог по дням",
+      prompt: "За ноябрь: <code>day</code>, <code>revenue</code> и <code>total</code> — выручка с 1 ноября по этот день включительно. 30 строк по возрастанию даты.",
+      hint: "Окно <code>SUM(revenue) OVER (ORDER BY day)</code> считается после <code>GROUP BY</code>: суточная выручка должна быть посчитана отдельным шагом.",
+      order: true,
+      ref: `WITH RECURSIVE days(d) AS (
+  SELECT '2026-11-01'
+  UNION ALL
+  SELECT date(d, '+1 day')
+  FROM days
+  WHERE d < '2026-11-30'
+),
+daily AS (
+  SELECT d.d AS day,
+         COALESCE(SUM(s.qty * s.price), 0) AS revenue
+  FROM days AS d
+  LEFT JOIN sale AS s ON s.sale_date = d.d
+  GROUP BY d.d
+)
+SELECT day,
+       revenue,
+       SUM(revenue) OVER (ORDER BY day) AS total
+FROM daily
+ORDER BY day`
     }
   ];
 
@@ -568,6 +634,61 @@ SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'demo%';`,
           note: "<code>DROP TABLE</code> удаляет таблицу вместе с данными, откатить это нельзя вне транзакции. <code>sqlite_master</code> — служебная таблица со списком объектов схемы."
         }
       ]
+    },
+    {
+      n: 9,
+      title: "Рекурсивные CTE: ряды и календарь",
+      intro: `
+        <p><code>WITH RECURSIVE имя(колонки) AS ( … )</code> — CTE, который ссылается сам на себя. Внутри два запроса,
+        соединённые <code>UNION ALL</code>: <b>стартовый</b> даёт первые строки, <b>рекурсивный</b> читает уже полученное и порождает следующие.</p>
+        <p>Шаги повторяются, пока рекурсивная часть возвращает строки. Поэтому в ней нужно условие остановки
+        (<code>WHERE d &lt; '2026-11-30'</code>) — без него запрос не закончится. Колонки объявляются в скобках после имени:
+        без них движок не знает, что именно порождает шаг.</p>
+        <p>На выходе — обычная таблица: к ней применимы <code>JOIN</code>, <code>GROUP BY</code>, окна. Типичные применения:
+        ряд чисел, календарь на период, обход дерева по <code>parent_id</code>. Это тот инструмент, которым закрывают «а где дни без продаж».</p>
+        <p class="note">Источники: <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">SQLite: The WITH Clause</a>,
+        <a href="https://www.postgresql.org/docs/current/queries-with.html" target="_blank" rel="noopener">PostgreSQL: WITH Queries</a>.</p>
+      `,
+      examples: [
+        {
+          caption: "Ряд чисел от 1 до 10",
+          sql: `WITH RECURSIVE seq(n) AS (
+  SELECT 1
+  UNION ALL
+  SELECT n + 1 FROM seq WHERE n < 10
+)
+SELECT n FROM seq;`,
+          note: "Стартовая часть дала 1; шаг взял её, прибавил единицу, добавил в результат — и так до <code>n &lt; 10</code>. Получилось 10 строк."
+        },
+        {
+          caption: "Календарь ноября и продажи по дням",
+          sql: `WITH RECURSIVE days(d) AS (
+  SELECT '2026-11-01'
+  UNION ALL
+  SELECT date(d, '+1 day') FROM days WHERE d < '2026-11-30'
+)
+SELECT d.d AS day, COUNT(s.id) AS sales
+FROM days AS d
+LEFT JOIN sale AS s ON s.sale_date = d.d
+GROUP BY d.d
+ORDER BY d.d;`,
+          note: "30 строк — по одной на каждый день, включая дни без продаж. <code>COUNT(s.id)</code> считает только найденные строки, поэтому в пустые дни 0, а не 1."
+        },
+        {
+          caption: "То же, но INNER JOIN",
+          sql: `WITH RECURSIVE days(d) AS (
+  SELECT '2026-11-01'
+  UNION ALL
+  SELECT date(d, '+1 day') FROM days WHERE d < '2026-11-30'
+)
+SELECT d.d AS day, SUM(s.qty * s.price) AS revenue
+FROM days AS d
+JOIN sale AS s ON s.sale_date = d.d
+GROUP BY d.d
+ORDER BY d.d;`,
+          note: "Без <code>LEFT JOIN</code> пустые дни исчезли: осталось 6 строк вместо 30. Ряд дат — только источник строк, что с ним соединять, решает <code>JOIN</code>."
+        }
+      ]
     }
   ];
 
@@ -579,7 +700,8 @@ SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'demo%';`,
     { n: 5, title: "WITH — именованные подзапросы", know: "шаги с именами, CROSS JOIN" },
     { n: 6, title: "Оконные функции", know: "OVER, PARTITION BY, ROW_NUMBER, RANK" },
     { n: 7, title: "Итоговая", know: "всё вместе" },
-    { n: 8, title: "Таблицы: CREATE, ALTER, DROP", know: "DDL: создание, изменение структуры, удаление" }
+    { n: 8, title: "Таблицы: CREATE, ALTER, DROP", know: "DDL: создание, изменение структуры, удаление" },
+    { n: 9, title: "Рекурсивные CTE", know: "WITH RECURSIVE, стартовая и рекурсивная части, календарь" }
   ];
 
   root.SQL_TRAINING = { seed, tasks, lessons, blocks: BLOCKS };
