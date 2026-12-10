@@ -76,6 +76,8 @@
   .kind--practice { background: var(--surface-2); }
   .kind--video { background: var(--surface-2); }
   .kind--course { background: var(--surface-2); }
+  .kind--block { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .kind--cut { background: transparent; color: var(--soft); border-style: dashed; }
   .video-badge { padding: .1rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .72rem; border: 1px solid var(--line); }
   .rolled { color: var(--muted); font-size: .72rem; }
   .task a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
@@ -198,57 +200,28 @@
 
   // ── программа: очередь задач по маршруту ────────────────────
   const CURRICULUM = [
-    { title: "Урок 0: анатомия запроса и отладка", kind: "урок", min: 25, link: "../../sql/#lesson-0" },
-    { title: "Блок 0: задачи 1–7", kind: "практика", min: 30, link: "../../sql/#task-b0-t1" },
-    { title: "Блок 0: задачи 8–14", kind: "практика", min: 30, link: "../../sql/#task-b0-t8" },
+    { title: "Блок 0: анатомия запроса и отладка — теория + 14 задач", kind: "блок", min: 60, link: "../../sql/#lesson-0" },
+    { title: "Блок 1: SELECT, WHERE, ORDER BY — теория + 10 задач", kind: "блок", min: 45, link: "../../sql/#lesson-1" },
+    { title: "Блок 2: JOIN — теория + 12 задач", kind: "блок", min: 55, link: "../../sql/#lesson-2" },
+    { title: "Блок 3: GROUP BY, HAVING — теория + 10 задач", kind: "блок", min: 50, link: "../../sql/#lesson-3" },
+    { title: "Блок 4: подзапросы — теория + 10 задач", kind: "блок", min: 50, link: "../../sql/#lesson-4" },
+    { title: "Блок 5: WITH — теория + 10 задач", kind: "блок", min: 50, link: "../../sql/#lesson-5" },
+    { title: "Блок 6: оконные функции — теория + 10 задач", kind: "блок", min: 55, link: "../../sql/#lesson-6" },
+    { title: "Блок 7: CASE, ROUND, NULL — теория + 10 задач", kind: "блок", min: 45, link: "../../sql/#lesson-7" },
+    { title: "Блок 8: CREATE, ALTER, DROP — теория + 10 задач", kind: "блок", min: 45, link: "../../sql/#lesson-8" },
+    { title: "Блок 9: рекурсивные CTE — теория + 10 задач", kind: "блок", min: 50, link: "../../sql/#lesson-9" },
+    { title: "Блок 10: индексы и план запроса — теория + 12 задач", kind: "блок", min: 60, link: "../../sql/#lesson-10" },
+    { title: "Блок 11: грязные данные — теория + 13 задач", kind: "блок", min: 60, link: "../../sql/#lesson-11" },
+    { title: "Блок 12: проектирование схемы — теория + 10 задач", kind: "блок", min: 50, link: "../../sql/#lesson-12" },
+    { title: "Блок 13: Postgres на PGlite — теория + 12 задач", kind: "блок", min: 60, link: "../../sql/pg/#lesson-13" },
 
-    { title: "Урок 1: SELECT, WHERE, ORDER BY", kind: "урок", min: 20, link: "../../sql/#lesson-1" },
-    { title: "Блок 1: задачи", kind: "практика", min: 25, link: "../../sql/#task-t1" },
-
-    { title: "Урок 2: JOIN", kind: "урок", min: 20, link: "../../sql/#lesson-2" },
-    { title: "Блок 2: базовые задачи", kind: "практика", min: 25, link: "../../sql/#task-t3" },
-    { title: "Блок 2: NULL и LEFT JOIN", kind: "практика", min: 30, link: "../../sql/#task-b2-t10" },
-
-    { title: "Урок 3: GROUP BY и HAVING", kind: "урок", min: 20, link: "../../sql/#lesson-3" },
-    { title: "Блок 3: задачи", kind: "практика", min: 30, link: "../../sql/#task-t4" },
-
-    { title: "Урок 4: подзапросы", kind: "урок", min: 25, link: "../../sql/#lesson-4" },
-    { title: "Блок 4: задачи", kind: "практика", min: 35, link: "../../sql/#task-t5" },
-
-    { title: "Урок 5: WITH", kind: "урок", min: 25, link: "../../sql/#lesson-5" },
-    { title: "Блок 5: задачи", kind: "практика", min: 35, link: "../../sql/#task-t8" },
-
-    { title: "Урок 6: оконные функции", kind: "урок", min: 25, link: "../../sql/#lesson-6" },
-    { title: "Блок 6: задачи", kind: "практика", min: 35, link: "../../sql/#task-t9" },
-
-    { title: "Урок 7: CASE, ROUND, NULL", kind: "урок", min: 20, link: "../../sql/#lesson-7" },
-    { title: "Блок 7: задачи", kind: "практика", min: 30, link: "../../sql/#task-t11" },
-
-    { title: "Урок 8: CREATE, ALTER, DROP", kind: "урок", min: 20, link: "../../sql/#lesson-8" },
-    { title: "Блок 8: задачи", kind: "практика", min: 30, link: "../../sql/#task-b8-t1" },
-
-    { title: "Урок 9: рекурсивные CTE", kind: "урок", min: 25, link: "../../sql/#lesson-9" },
-    { title: "Блок 9: задачи", kind: "практика", min: 30, link: "../../sql/#task-t12" },
-
-    { title: "Урок 10: индексы и план запроса", kind: "урок", min: 25, link: "../../sql/#lesson-10" },
-    { title: "Блок 10: задачи", kind: "практика", min: 35, link: "../../sql/#task-b10-t1" },
-
-    { title: "Урок 11: грязные данные", kind: "урок", min: 25, link: "../../sql/#lesson-11" },
-    { title: "Блок 11: задачи", kind: "практика", min: 35, link: "../../sql/#task-b11-t1" },
-
-    { title: "Урок 12: проектирование схемы", kind: "урок", min: 25, link: "../../sql/#lesson-12" },
-    { title: "Блок 12: задачи", kind: "практика", min: 30, link: "../../sql/#task-b12-t1" },
-
-    { title: "Урок 13: Postgres (PGlite)", kind: "урок", min: 25, link: "../../sql/pg/#lesson-13" },
-    { title: "Postgres: задачи", kind: "практика", min: 35, link: "../../sql/pg/#task-p1" },
+    { title: "Контрольный срез 1", kind: "срез", min: 40, link: "../../sql/#task-cut1-t1" },
+    { title: "Контрольный срез 2", kind: "срез", min: 40, link: "../../sql/#task-cut2-t1" },
+    { title: "Журнал ошибок: разобрать и повторить", kind: "практика", min: 15, link: "../../sql/#journal-root" },
 
     { title: "Claude Academy: Building with the Claude API", kind: "курс", min: 60, link: "https://academy.claude.com/all" },
     { title: "Плейбук Anthropic: агент от идеи до продакшна", kind: "теория", min: 30, link: "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents" },
     { title: "Артефакт: ARD-лайт по своему кейсу", kind: "практика", min: 45, link: "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents" },
-
-    { title: "Контрольный срез 1", kind: "практика", min: 40, link: "../../sql/#task-cut1-t1" },
-    { title: "Контрольный срез 2", kind: "практика", min: 40, link: "../../sql/#task-cut2-t1" },
-    { title: "Журнал ошибок: разобрать и повторить", kind: "практика", min: 15, link: "../../sql/#journal-root" },
 
     { title: "Learn Git Branching: основы", kind: "практика", min: 20, link: "https://learngitbranching.js.org/?locale=ru_RU" },
     { title: "Learn Git Branching: ветки и rebase", kind: "практика", min: 25, link: "https://learngitbranching.js.org/?locale=ru_RU" },
@@ -300,9 +273,9 @@
       const raw = localStorage.getItem(STORE);
       if (!raw) return initFresh();
       const s = JSON.parse(raw);
-      if (!s || ![1, 2, 3, 4, 5, 6].includes(s.version)) return initFresh();
+      if (!s || ![1, 2, 3, 4, 5, 6, 7].includes(s.version)) return initFresh();
       if (s.version === 1) migrateV2(s);
-      if (s.version !== 6) rebuildQueue(s);
+      if (s.version !== 7) rebuildQueue(s);
       return s;
     } catch (e) {
       return initFresh();
@@ -311,7 +284,7 @@
 
   function initFresh() {
     const s = {
-      version: 6,
+      version: 7,
       date: todayKey(),
       budget: 120,
       tasks: [
@@ -385,7 +358,7 @@
     save(s);
   }
 
-  // v6: очередь пересобрана под новую программу (блоки 0–13, срезы, журнал)
+  // v7: блок — одна единица (теория + задачи), срезы отдельно
   function rebuildQueue(s) {
     const custom = s.tasks.filter(t => !/^c\d+$/.test(t.id));
     s.tasks = [
@@ -395,7 +368,7 @@
       })),
       ...custom
     ];
-    s.version = 6;
+    s.version = 7;
     s.doneToday = 0;
     fill(s);
     save(s);
@@ -439,6 +412,8 @@
     if (kind === "практика") return "kind kind--practice";
     if (kind === "видео") return "kind kind--video";
     if (kind === "курс") return "kind kind--course";
+    if (kind === "блок") return "kind kind--block";
+    if (kind === "срез") return "kind kind--cut";
     return "kind";
   }
 

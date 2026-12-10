@@ -489,7 +489,7 @@
     const summary = el("summary", "task-summary");
     const meta = el("div", "meta");
     meta.append(el("span", "", "задача " + (index + 1)));
-    meta.append(el("span", "", "уровень " + task.block));
+    meta.append(el("span", "", "блок " + task.block));
     const badge = el("span", "badge", "решено");
     badge.hidden = !state.passed[task.id];
     badge.dataset.badge = task.id;

@@ -377,7 +377,7 @@ function taskCard(task, index) {
   shell.open = !state.passed[task.id];
   const summary = el("summary", "task-summary");
   const meta = el("div", "meta");
-  meta.append(el("span", "", "задача " + (index + 1)), el("span", "", "уровень " + task.block));
+  meta.append(el("span", "", "задача " + (index + 1)), el("span", "", "блок " + task.block));
   const badge = el("span", "badge", "решено");
   badge.hidden = !state.passed[task.id];
   meta.append(badge);
