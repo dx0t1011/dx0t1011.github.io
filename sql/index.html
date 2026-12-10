@@ -142,6 +142,7 @@
 </div>
 
 <script src="vendor/sql-wasm.js"></script>
+<script src="search.js?v=1"></script>
 <script src="journal.js"></script>
 <script src="theme.js"></script>
 <script src="tasks.js?v=4"></script>
@@ -481,6 +482,7 @@
     card.className = "task" + (state.passed[task.id] ? " is-passed" : "");
     card.id = "task-" + task.id;
     card.dataset.search = taskSummary(task);
+    card.dataset.num = String(index + 1);
 
     const shell = document.createElement("details");
     shell.className = "shell";
@@ -946,13 +948,29 @@
 
   // ── кнопки ────────────────────────────────────────────────
   function wireControls() {
-    searchEl.addEventListener("input", () => applyFilter(searchEl.value));
+    const TS = window.TrainerSearch;
+    const handleSearch = () => {
+      const p = TS.parse(searchEl.value);
+      if (p) {
+        applyFilter("");
+        qCount.textContent = TS.hint(p);
+      } else {
+        applyFilter(searchEl.value);
+      }
+    };
+    searchEl.addEventListener("input", handleSearch);
     searchEl.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         searchEl.value = "";
         applyFilter("");
         searchEl.blur();
+        return;
       }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const p = TS.parse(searchEl.value);
+      const ok = p ? TS.jump(document, p) : TS.jumpFirstVisible(document);
+      if (!ok) qCount.textContent = "не найдено";
     });
     document.addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
