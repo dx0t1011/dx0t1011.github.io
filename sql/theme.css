@@ -167,6 +167,7 @@ h3 { font-weight: 700; }
 .block h2 { margin: 0 0 .15rem; font-size: clamp(1.15rem, 1rem + .5vw, 1.35rem); }
 .know { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .09em; }
 .know b { color: var(--soft); font-weight: 700; }
+.block-note { margin: .3rem 0 0; font-size: .82rem; color: var(--muted); max-width: 80ch; }
 .blk-count { float: right; font: 500 .74rem/1.2 var(--mono); color: var(--muted); letter-spacing: 0; }
 .block-done .blk-count { color: var(--ok); }
 
@@ -253,6 +254,12 @@ code {
   box-shadow: var(--shadow-in);
 }
 .sqlblock-label { display: block; margin-bottom: .55rem; font: 500 .72rem/1.3 var(--mono); color: var(--muted); }
+/* не даём длинным строкам кода распирать страницу по горизонтали */
+.lesson, .example, .task, .task-body, details .body, .sqlblock,
+.journal-entry, .journal-prompt, .journal-query { min-width: 0; }
+.lesson, .example, .task, .task-body, details .body { grid-template-columns: minmax(0, 1fr); }
+pre, .editor .hl, textarea { max-width: 100%; }
+
 pre {
   margin: 0; padding: .85rem 1rem; overflow-x: auto;
   background: var(--inset);

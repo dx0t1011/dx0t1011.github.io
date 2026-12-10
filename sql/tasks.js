@@ -1318,7 +1318,7 @@ ORDER BY pharmacy_id, sale_date, id`
     block: 6,
     title: "Следующая продажа и пауза",
     prompt: "Все 8 продаж: <code>id</code>, <code>sale_date</code>, <code>next_date</code> и <code>days_gap</code> — сколько дней до следующей продажи по сети (у последней пусто). Выведи по возрастанию даты, при равных датах — по <code>id</code>.",
-    hint: "Сосед справа берётся другой функцией окна. Разницу дат считай через <code>julianday</code>, иначе текстовые даты вычтутся как числа и дадут мусор.",
+    hint: "Сосед справа берётся другой функцией окна. Разницу дат считай через <code>julianday</code>, иначе текстовые даты вычтутся как числа и дадут мусор. В PostgreSQL та же разница считается как <code>a::date - b::date</code>.",
     order: true,
     ref: `SELECT id,
        sale_date,
@@ -2426,7 +2426,11 @@ ORDER BY s.id`
         <div class="source-quote">
           <p>«Сначала вычисляются все элементы списка <code>FROM</code>. Если указано <code>WHERE</code>, все строки, не удовлетворяющие условию, удаляются из вывода. Если указано <code>GROUP BY</code>, оставшиеся строки объединяются в группы… Если присутствует <code>HAVING</code>, он удаляет группы, не удовлетворяющие условию. Выходные строки вычисляются с помощью выражений <code>SELECT</code>».</p>
           <p class="src">— <a href="https://www.postgresql.org/docs/current/sql-select.html#SQL-SELECT" target="_blank" rel="noopener">PostgreSQL 19, «SELECT» — описание порядка обработки</a></p>
-        </div>`,
+        </div>
+        <p><b>Переносимость.</b> Тренажёр работает на SQLite, но эталонные запросы в блоках 0–7 и 11 написаны
+        в переносимом стиле: полный <code>GROUP BY</code>, агрегат в <code>HAVING</code>, без псевдонимов в <code>HAVING</code>.
+        Блоки 8, 10, 12 и задачи с датами используют SQLite-синтаксис — в их уроках отдельно показана версия для PostgreSQL.</p>
+`,
       examples: [
         {
           caption: "Группировка: строки становятся группами",
@@ -2657,8 +2661,9 @@ ORDER BY s.id;`,
         <code>GROUP BY substr(sale_date, 1, 7)</code> — по месяцам.</p>
 
         <p><b>Правило.</b> Всё, что в <code>SELECT</code> не обёрнуто в агрегат, должно быть в <code>GROUP BY</code>.
-        PostgreSQL это проверяет, SQLite — мягче и подставит произвольное значение. Именно поэтому код, который «работает» в SQLite,
-        падает на работе в Postgres: не полагайтесь на снисходительность движка.</p>
+        В PostgreSQL нарушение — жёсткая ошибка. SQLite подставит произвольное значение, но это не разрешение, а ловушка:
+        такой запрос считается неверным, даже если движок его пропустил. <b>В этом тренажёре эталоны всегда написаны
+        в строгой форме</b> — все неагрегированные колонки перечислены в <code>GROUP BY</code>.</p>
 
         <p><b>COUNT(*) и COUNT(колонка).</b> <code>COUNT(*)</code> считает строки, <code>COUNT(x)</code> — только не-<code>NULL</code>
         значения <code>x</code>. На <code>LEFT JOIN</code> это разница между «1» и «0».</p>
@@ -2932,7 +2937,11 @@ ORDER BY pharmacy_id;`,
         даст нарастающий итог (нужен <code>ORDER BY</code> в окне); путаница <code>RANK</code> и <code>ROW_NUMBER</code>;
         <code>LAST_VALUE</code> без явной рамки.</p>
 
-        <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-window.html" target="_blank" rel="noopener">PostgreSQL: Window Functions</a>,
+        
+        <p><b>Переносимость.</b> Оконные функции <code>ROW_NUMBER</code>, <code>RANK</code>, <code>LAG/LEAD</code>,
+        <code>SUM() OVER</code> в SQLite и PostgreSQL одинаковые. А вот разница дат — нет: в SQLite это
+        <code>julianday(a) - julianday(b)</code>, в PostgreSQL — <code>a::date - b::date</code> (получится целое число дней).</p>
+<p class="note">Источники: <a href="https://www.postgresql.org/docs/current/tutorial-window.html" target="_blank" rel="noopener">PostgreSQL: Window Functions</a>,
         <a href="https://www.postgresql.org/docs/current/functions-window.html" target="_blank" rel="noopener">PostgreSQL: Window Function Calls</a>,
         <a href="https://www.sqlite.org/windowfunctions.html" target="_blank" rel="noopener">SQLite: Window Functions</a>.</p>
         <div class="source-quote">
@@ -3062,7 +3071,18 @@ FROM sale;`,
         <p><b>Ошибки.</b> Забыли <code>NOT NULL</code> и получили пустые значения; создали таблицу без <code>PRIMARY KEY</code>
         и не отличить дубли; включили <code>FOREIGN KEY</code>, но не включили проверку; удалили таблицу, которую используют другие.</p>
 
-        <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
+        
+        <p><b>Переносимость.</b> Этот блок — про SQLite-синтаксис DDL. В PostgreSQL типы и служебные таблицы другие:</p>
+        <div class="sqlblock"><pre><code>CREATE TABLE supplier (id serial PRIMARY KEY, name text NOT NULL);
+ALTER TABLE supplier ADD COLUMN phone text;
+SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
+WHERE table_name = 'supplier';</code></pre></div>
+        <p>Вместо <code>PRAGMA table_info</code> в Postgres используют <code>information_schema.columns</code>, вместо
+        <code>sqlite_master</code> — <code>pg_catalog</code> и <code>information_schema</code>.
+        <code>INTEGER PRIMARY KEY</code> в SQLite соответствует <code>serial</code> или <code>GENERATED ... AS IDENTITY</code>
+        в Postgres; <code>AUTOINCREMENT</code> там нет.</p>
+<p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
         <a href="https://www.sqlite.org/lang_createtable.html" target="_blank" rel="noopener">SQLite: CREATE TABLE</a>,
         <a href="https://www.sqlite.org/datatype3.html" target="_blank" rel="noopener">SQLite: Datatypes</a>.</p>
         <div class="source-quote">
@@ -3111,7 +3131,12 @@ SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'demo%';`,
         без них движок не знает, что именно порождает шаг.</p>
         <p>На выходе — обычная таблица: к ней применимы <code>JOIN</code>, <code>GROUP BY</code>, окна. Типичные применения:
         ряд чисел, календарь на период, обход дерева по <code>parent_id</code>. Это тот инструмент, которым закрывают «а где дни без продаж».</p>
-        <p class="note">Источники: <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">SQLite: The WITH Clause</a>,
+        
+        <p><b>Переносимость.</b> Рекурсивный CTE — стандарт, он одинаков в SQLite и PostgreSQL. А <code>date(d, '+1 day')</code> —
+        функция SQLite. В PostgreSQL ряд дат строят так:</p>
+        <div class="sqlblock"><pre><code>SELECT generate_series('2026-11-01'::date, '2026-11-30'::date, interval '1 day')::date AS day;</code></pre></div>
+        <p>Рекурсивный вариант в Postgres тоже возможен, но прибавление дня пишется как <code>d + interval '1 day'</code>.</p>
+<p class="note">Источники: <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener">SQLite: The WITH Clause</a>,
         <a href="https://www.postgresql.org/docs/current/queries-with.html" target="_blank" rel="noopener">PostgreSQL: WITH Queries</a>.</p>
       
         <div class="source-quote">
@@ -3196,7 +3221,14 @@ ORDER BY d.d;`,
         <code>SCAN</code>, потому что так дешевле. План запроса — про большие таблицы; на учебных данных вы тренируете
         чтение плана, а не замер скорости.</p>
 
-        <p class="note">Источники: <a href="https://www.sqlite.org/optoverview.html" target="_blank" rel="noopener">SQLite: Query Optimizer Overview</a>,
+        
+        <p><b>Переносимость.</b> <code>EXPLAIN QUERY PLAN</code> — SQLite. В PostgreSQL — <code>EXPLAIN</code> и
+        <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Каталог индексов: <code>pg_indexes</code> и <code>pg_index</code>
+        вместо <code>sqlite_master</code> и <code>PRAGMA index_list</code>. Сами правила — левый префикс, функция на колонке,
+        covering index — одинаковые.</p>
+        <div class="sqlblock"><pre><code>EXPLAIN SELECT * FROM sale WHERE sale_date = '2026-11-03';
+SELECT indexname FROM pg_indexes WHERE tablename = 'sale';</code></pre></div>
+<p class="note">Источники: <a href="https://www.sqlite.org/optoverview.html" target="_blank" rel="noopener">SQLite: Query Optimizer Overview</a>,
         <a href="https://www.sqlite.org/queryplanner.html" target="_blank" rel="noopener">SQLite: The Query Planner</a>,
         <a href="https://use-the-index-luke.com/" target="_blank" rel="noopener">Use The Index, Luke</a>.</p>
       
@@ -3295,7 +3327,12 @@ WHERE sale_date >= '2026-11-01'
         <p><b>Ловушка NOT IN.</b> <code>x NOT IN (1, NULL)</code> не вернёт ничего: сравнение с <code>NULL</code> даёт
         «неизвестно». <code>NOT EXISTS</code> этой проблемы не имеет.</p>
 
-        <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/functions-conditional.html" target="_blank" rel="noopener">PostgreSQL: COALESCE/NULLIF</a>,
+        
+        <p><b>Переносимость.</b> <code>TRIM</code>, <code>REPLACE</code>, <code>CAST</code>, <code>COALESCE</code>,
+        <code>NOT IN</code>, <code>LEFT JOIN</code> есть в обоих движках. SQLite-специфика — даты как текст и
+        <code>strftime()</code>; в PostgreSQL для этого есть <code>to_date(sold_at, 'DD.MM.YYYY')</code>,
+        <code>to_char()</code>, <code>ILIKE</code>, <code>string_agg()</code>.</p>
+<p class="note">Источники: <a href="https://www.postgresql.org/docs/current/functions-conditional.html" target="_blank" rel="noopener">PostgreSQL: COALESCE/NULLIF</a>,
         <a href="https://www.sqlite.org/lang_corefunc.html" target="_blank" rel="noopener">SQLite: Scalar Functions</a>,
         <a href="https://www.sqlite.org/lang_datefunc.html" target="_blank" rel="noopener">SQLite: Date Functions</a>.</p>
       
@@ -3378,7 +3415,12 @@ HAVING COUNT(*) > 1;`,
 
         <p><b>VIEW.</b> Сохранённый запрос с именем. Удобен, когда один и тот же расчёт нужен в нескольких местах.</p>
 
-        <p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
+        
+        <p><b>Переносимость.</b> Проверка схемы в SQLite — <code>PRAGMA table_info</code>; в PostgreSQL —
+        <code>information_schema.columns</code> и <code>information_schema.table_constraints</code>.
+        <code>INTEGER PRIMARY KEY</code> соответствует <code>serial</code>/<code>identity</code>;
+        <code>AUTOINCREMENT</code> отсутствует, а <code>UNIQUE</code>, <code>CHECK</code> и <code>NOT NULL</code> работают так же.</p>
+<p class="note">Источники: <a href="https://www.postgresql.org/docs/current/ddl.html" target="_blank" rel="noopener">PostgreSQL: Data Definition</a>,
         <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener">PostgreSQL: Constraints</a>,
         <a href="https://www.sqlite.org/foreignkeys.html" target="_blank" rel="noopener">SQLite: Foreign Keys</a>.</p>
       
@@ -3456,14 +3498,14 @@ ORDER BY s.name, d.name;`,
     { n: 5, title: "WITH — именованные подзапросы", know: "шаги с именами, переиспользование, порядок шагов, CROSS JOIN" },
     { n: 6, title: "Оконные функции", know: "OVER, PARTITION BY, ROW_NUMBER, RANK" },
     { n: 7, title: "Итоговая", know: "всё вместе" },
-    { n: 8, title: "Таблицы: CREATE, ALTER, DROP", know: "DDL: создание, изменение структуры, удаление" },
-    { n: 9, title: "Рекурсивные CTE", know: "WITH RECURSIVE, стартовая и рекурсивная части, календарь" },
-    { n: 10, title: "Индексы и план запроса", know: "CREATE INDEX, EXPLAIN QUERY PLAN, составной индекс, covering index" },
-    { n: 11, title: "Грязные данные", know: "NULL, COALESCE, CAST, TRIM, даты, дубликаты" },
-    { n: 12, title: "Проектирование схемы", know: "PK, FK, UNIQUE, CHECK, связи 1:N и N:M, нормализация" },
+    { n: 8, title: "Таблицы: CREATE, ALTER, DROP", know: "DDL: создание, изменение структуры, удаление", note: "DDL здесь — синтаксис SQLite. Версия для PostgreSQL — в конце урока." },
+    { n: 9, title: "Рекурсивные CTE", know: "WITH RECURSIVE, стартовая и рекурсивная части, календарь", note: "Рекурсивный CTE переносим; date() — функция SQLite, в PostgreSQL ряд дат строят через generate_series." },
+    { n: 10, title: "Индексы и план запроса", know: "CREATE INDEX, EXPLAIN QUERY PLAN, составной индекс, covering index", note: "EXPLAIN QUERY PLAN и каталог индексов — SQLite. Версия для PostgreSQL — в конце урока." },
+    { n: 11, title: "Грязные данные", know: "NULL, COALESCE, CAST, TRIM, даты, дубликаты", note: "Даты в SQLite — текст и strftime(); в PostgreSQL другие функции, см. конец урока." },
+    { n: 12, title: "Проектирование схемы", know: "PK, FK, UNIQUE, CHECK, связи 1:N и N:M, нормализация", note: "Проверка схемы через PRAGMA — SQLite; в PostgreSQL information_schema." },
     { n: 13, title: "Postgres", know: "отдельная страница на PGlite: типы, jsonb, RETURNING, ON CONFLICT" },
-    { n: 14, title: "Контрольный срез 1", know: "смешанные задачи без подсказок" },
-    { n: 15, title: "Контрольный срез 2", know: "смешанные задачи без подсказок" }
+    { n: 14, title: "Контрольный срез 1", know: "смешанные задачи без подсказок", note: "В срез входят задачи по SQLite-синтаксису (DDL, индексы, даты) — сверяйся с уроками 8–12." },
+    { n: 15, title: "Контрольный срез 2", know: "смешанные задачи без подсказок", note: "В срез входят задачи по SQLite-синтаксису (DDL, индексы, даты) — сверяйся с уроками 8–12." }
   ];
 
   root.SQL_TRAINING = { seed, tasks, lessons, blocks: BLOCKS };

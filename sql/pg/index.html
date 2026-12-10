@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
 <link rel="preload" href="../sql/fonts/manrope-lat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../theme.css?v=3">
+<link rel="stylesheet" href="../theme.css?v=4">
 </head>
 <body>
 <div class="wrap">
@@ -603,6 +603,7 @@ function render() {
     h2.appendChild(el("span", "blk-count", ""));
     sec.appendChild(h2);
     if (b.know) { const k = el("p", "know"); k.innerHTML = "Нужно знать: <b>" + b.know + "</b>"; sec.appendChild(k); }
+    if (b.note) sec.appendChild(el("p", "block-note", b.note));
     group.appendChild(sec);
     if (theLesson) group.appendChild(lessonCard(theLesson));
     list.forEach(t => group.appendChild(taskCard(t, seq++)));
