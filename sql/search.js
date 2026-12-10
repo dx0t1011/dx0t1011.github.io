@@ -50,6 +50,15 @@
       return true;
     }
     if (p.type === "taskLocal") {
+      // «задача 23 блок 1»: сначала пробуем глобальный номер 23 — он может быть в этом блоке.
+      const global = doc.querySelector('.task[data-num="' + p.num + '"]');
+      if (global) {
+        const g = global.closest(".block-group");
+        if (g && g.dataset.block === String(p.block)) {
+          openTask(global);
+          return true;
+        }
+      }
       const group = doc.querySelector('.block-group[data-block="' + p.block + '"]');
       if (!group) return false;
       const cards = group.querySelectorAll(".task");
