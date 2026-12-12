@@ -299,9 +299,9 @@
     </p>
     <div class="stats">
       <span><b>2</b> трека</span>
-      <span><b>22</b> материала</span>
+      <span><b>27</b> материала</span>
       <span><b>8</b> разделов</span>
-      <span>обновлено 10.12.2026</span>
+      <span>обновлено 12.12.2026</span>
     </div>
     <div class="theme-row">
       <a class="navlink" href="../sql/">SQL-тренировка</a>
@@ -405,17 +405,17 @@
           </li>
           <li>
             <h3>Месяц 2 — практика и 1С</h3>
-            <p>Дашборд на реальных данных. 1С — только три вопроса из вкладки «1С», без курсов и без OneScript.</p>
+            <p>Дашборд на реальных данных — в Power BI, а не только в Excel: модуль Microsoft Learn из группы A, дальше Desktop руками (~9 часов). 1С — только три вопроса из вкладки «1С», без курсов и без OneScript.</p>
             <p class="result"><b>Результат:</b> 1С не пугает, и ни часа лишнего на него не потрачено.</p>
           </li>
           <li>
             <h3>Месяцы 3–4 — инженерия данных</h3>
-            <p>Data Engineering Zoomcamp: модули 1–4 (Docker, оркестрация, хранилище, dbt). Claude Academy: «Building with the Claude API».</p>
+            <p>Облачные понятия (группа F, ~4 часа) — до модуля Terraform. Data Engineering Zoomcamp: модули 1–4 (Docker, оркестрация, хранилище, dbt). Claude Academy: «Building with the Claude API».</p>
             <p class="result"><b>Результат:</b> умеешь собрать пайплайн данных, а не только запрос.</p>
           </li>
         </ol>
 
-        <h3 class="group-head">B — ML-инженерия <small>Второе направление. Подключается после недель 1–3 и идёт параллельно, а не вместо. Цепочка Microsoft: Data Science for Beginners → ML for Beginners → AI for Beginners, плюс Google ML Crash Course параллельно.</small></h3>
+        <h3 class="group-head">B — ML-инженерия <small>Второе направление. Подключается после недель 1–3 и идёт параллельно, а не вместо. Цепочка Microsoft: Data Science for Beginners → ML for Beginners → AI for Beginners → LLM-ветка (Generative AI → AI Agents → MCP), плюс Google ML Crash Course параллельно.</small></h3>
         <ol class="plan">
           <li>
             <h3>Недели 4–6 — классический ML</h3>
@@ -429,12 +429,12 @@
           </li>
           <li>
             <h3>Месяцы 3–4 — система, а не скрипт</h3>
-            <p>MLOps Zoomcamp до конца и финальный проект на своём кейсе. Made With ML — проверка «так ли пишут в команде» (тесты, CI, версии данных). Плейбук Anthropic про агентов в продакшне — 28 минут чтения и одна страница ARD-лайт по своему кейсу (~1 час).</p>
+            <p>Облачные понятия (группа F, ~4 часа) — перед модулем Terraform. MLOps Zoomcamp до конца и финальный проект на своём кейсе. Made With ML — проверка «так ли пишут в команде» (тесты, CI, версии данных). Плейбук Anthropic про агентов в продакшне — 28 минут чтения и одна страница ARD-лайт по своему кейсу (~1 час).</p>
             <p class="result"><b>Результат:</b> проект в портфолио, который другой человек запускает по README.</p>
           </li>
           <li>
             <h3>Месяцы 5+ — глубина</h3>
-            <p>AI for Beginners → fast.ai → Karpathy Zero to Hero (в этом порядке: что такое сеть, как обучать, что внутри). Data Engineering Zoomcamp. HF LLM/Agents Course. CS229 или CMU 15-445 — по потребности.</p>
+            <p>AI for Beginners → fast.ai → Karpathy Zero to Hero (в этом порядке: что такое сеть, как обучать, что внутри). LLM-ветка: Generative AI for Beginners → AI Agents for Beginners → MCP for Beginners (~43 часа), HF LLM/Agents Course рядом, MCP — после первого своего агента. Data Engineering Zoomcamp. CS229 или CMU 15-445 — по потребности.</p>
             <p class="result"><b>Результат:</b> не боишься дебажить обучение и читать статьи; можешь собрать сервис вокруг модели.</p>
           </li>
         </ol>
@@ -451,6 +451,20 @@
           <div class="meta"><span>как читать раздел</span></div>
           <h3>Отбор</h3>
           <p>Бесплатные или бесплатные по факту (регистрация), есть практика руками, материал не старше 2024 года. «Часы» — приблизительные, по опыту прохождения, а не по заявлению авторов. У каждого пункта сказано, чего курс не даёт: без этого список превращается в рекламу.</p>
+          <p>Вендорские фундаменты (Microsoft Learn, AZ-900, DP-900, AI-900, интро от AWS и Google) берём за <b>понятия</b>, а не за сертификат: модули бесплатны, экзамен платный, строка «прошёл Microsoft Learn» в резюме навык не подтверждает — подтверждает проект.</p>
+        </article>
+
+        <article class="card card--wide">
+          <div class="meta"><span>разбор подборки</span><span>Microsoft</span><span>что брать</span></div>
+          <h3>Подборка «основы AI, данных и облаков от Microsoft»: что из неё нужно, а что уже закрыто</h3>
+          <p>Пять блоков вендорской сборки на поверку — три уже пройденных и две настоящие дыры.</p>
+          <p class="gives">
+            <b>ML и AI</b> — закрыты: ML for Beginners и AI for Beginners идут в плане, глубже вендорских интро.
+            <b>Аналитика</b> — закрыта наполовину: DS for Beginners есть, Power BI добавлен в группу A. Блок «что делает аналитик» не берём: это профориентация, роль уже выбрана.
+            <b>Generative AI и агенты</b> — были одной строкой без ссылки, теперь отдельные курсы в группе B.
+            <b>Облака и Azure</b> — единственный блок, которого не было вообще: группа F, 4 часа.
+            <b>Сертификаты подборки</b> — не брать: это обучающие модули, а не сертификации.
+          </p>
         </article>
 
         <h3 class="group-head">A. Данные и аналитика — ядро <small>Если время только на три вещи: Симулятор SQL, Kaggle Learn, Data Science for Beginners.</small></h3>
@@ -487,6 +501,14 @@
           <a href="https://contest.yandex.ru/tracks/math/" target="_blank" rel="noopener">contest.yandex.ru/tracks/math</a>
         </article>
 
+        <article class="card">
+          <div class="meta"><span>Microsoft Learn</span><span>~2 ч + практика</span><span>трек A, месяц 2</span></div>
+          <h3>Power BI</h3>
+          <p>Модуль Microsoft Learn «Get Started Building with Power BI» (~2 часа), дальше Power BI Desktop руками: подключение к CSV и к SQL, модель, меры, два-три графика.</p>
+          <p class="gives"><b>Даёт:</b> третий инструмент после Excel и SQL, который стоит в вакансиях аналитика: дашборд, который можно открыть на собеседовании. <b>Не даёт:</b> DAX и администрирования — это PL-300 и платный экзамен, не сейчас.</p>
+          <a href="https://learn.microsoft.com/en-us/training/modules/get-started-with-power-bi/" target="_blank" rel="noopener">learn.microsoft.com/training/modules/get-started-with-power-bi</a>
+        </article>
+
         <h3 class="group-head">B. ML — второе направление <small>Порядок: Data Science for Beginners → ML for Beginners → AI for Beginners. Тот самый «продолжение», о котором спрашивал.</small></h3>
 
         <article class="card card--wide">
@@ -500,9 +522,33 @@
         <article class="card">
           <div class="meta"><span>Microsoft</span><span>24 урока</span><span>PyTorch / TF</span></div>
           <h3>AI for Beginners</h3>
-          <p>Нейросети, компьютерное зрение, NLP, этика ИИ, лабы на PyTorch и TensorFlow. Дальше — Generative AI for Beginners и AI Agents for Beginners.</p>
+          <p>Нейросети, компьютерное зрение, NLP, этика ИИ, лабы на PyTorch и TensorFlow. Последний курс цепочки «как устроен ML»; дальше — отдельная LLM-ветка ниже.</p>
           <p class="gives"><b>Даёт:</b> переход от «модель на таблице» к сетям. <b>Не даёт:</b> глубины — за ней в fast.ai.</p>
           <a href="https://github.com/microsoft/AI-For-Beginners" target="_blank" rel="noopener">github.com/microsoft/AI-For-Beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>21 урок</span><span>~20 ч</span><span>трек B, месяцы 5+</span></div>
+          <h3>Generative AI for Beginners</h3>
+          <p>Как устроены LLM, промпт-инжиниринг, RAG, векторные БД, function calling, агенты, ответственный AI. Код на Python, обновлён 12.12.2026.</p>
+          <p class="gives"><b>Даёт:</b> слой «как это устроено» под LLM: в Claude Academy — API, в HF-курсе — библиотеки, здесь — свой RAG-прототип. <b>Не даёт:</b> продакшна и оценки качества — за этим в плейбук Anthropic и MLOps.</p>
+          <a href="https://github.com/microsoft/generative-ai-for-beginners" target="_blank" rel="noopener">github.com/microsoft/generative-ai-for-beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>18 уроков</span><span>~15 ч</span><span>трек B, месяцы 5+</span></div>
+          <h3>AI Agents for Beginners</h3>
+          <p>Паттерны агентов, инструменты, память, multi-agent, Agentic RAG, MCP, оценка качества. Работающие примеры, обновлён 11.12.2026.</p>
+          <p class="gives"><b>Даёт:</b> словарь и примеры под агентную тему — из чего собирается свой агент. Пара к HF AI Agents Course: там библиотеки, здесь устройство. <b>Когда:</b> сразу после Generative AI for Beginners.</p>
+          <a href="https://github.com/microsoft/ai-agents-for-beginners" target="_blank" rel="noopener">github.com/microsoft/ai-agents-for-beginners</a>
+        </article>
+
+        <article class="card">
+          <div class="meta"><span>Microsoft</span><span>~8 ч</span><span>после первого агента</span></div>
+          <h3>MCP for Beginners</h3>
+          <p>Серверы и клиенты Model Context Protocol на .NET, Java, TypeScript, JavaScript, Rust и Python: инструменты, безопасность, оркестрация, отладка.</p>
+          <p class="gives"><b>Даёт:</b> понимание протокола, на котором агенты стыкуются с инструментами. Для портфолио это разница между «чат в терминале» и агентом, подключённым к файлам, базе и API.</p>
+          <a href="https://github.com/microsoft/mcp-for-beginners" target="_blank" rel="noopener">github.com/microsoft/mcp-for-beginners</a>
         </article>
 
         <article class="card">
@@ -637,6 +683,16 @@
           <p>Бесплатные интенсивы с задачами и рейтингом; лучшие участники получают приглашение на стажировку.</p>
           <p class="gives"><b>Даёт:</b> внешний стресс-тест — показывают, где ты относительно рынка, а не относительно себя.</p>
           <a href="https://yandex.ru/yaintern/training" target="_blank" rel="noopener">yandex.ru/yaintern/training</a>
+        </article>
+
+        <h3 class="group-head">F. Облака — понятия, не платформа <small>Единственный блок, которого в плане не было: 4 часа, чтобы инструменты вроде Terraform и BigQuery получили рамку.</small></h3>
+
+        <article class="card card--wide">
+          <div class="meta"><span>Microsoft Learn</span><span>~3–4 ч</span><span>трек A: перед месяцем 3</span><span>трек B: перед Terraform</span></div>
+          <h3>Azure Fundamentals — Describe cloud concepts</h3>
+          <p>Первый блок подготовки к AZ-900: что такое облако, модели развёртывания (частное, публичное, гибрид), IaaS, PaaS, SaaS, экономика (CapEx против OpEx), регионы и отказоустойчивость. Чтение и квизы.</p>
+          <p class="gives"><b>Даёт:</b> понятийную рамку под то, что в плане уже есть — Terraform из MLOps, BigQuery из DE Zoomcamp, Docker. На интервью спрашивают «что такое managed-сервис» и «чем PaaS отличается от виртуалки». <b>Не даёт:</b> практики в Azure, и это нормально: на российском рынке облако — Yandex Cloud и VK Cloud, Azure нужен только под компании на MS-стеке. Берём понятия, не платформу и не сертификат: экзамен AZ-900 платный и не нужен.</p>
+          <a href="https://learn.microsoft.com/en-us/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/" target="_blank" rel="noopener">learn.microsoft.com/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts</a>
         </article>
 
       </div>
@@ -889,7 +945,7 @@
   </main>
 
   <footer>
-    Маршрут обучения · Хруслов Михаил · обновлено 10.12.2026 · все материалы бесплатные ·
+    Маршрут обучения · Хруслов Михаил · обновлено 12.12.2026 · все материалы бесплатные ·
     <a href="../sql/">SQL-тренировка с проверкой прямо в браузере</a>
   </footer>
 
