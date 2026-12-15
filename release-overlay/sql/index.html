@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL-тренировка — практика и контрольные срезы</title>
+<meta name="robots" content="noindex">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
+<link rel="preload" href="fonts/manrope-lat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css?v=4">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>SQL-тренировка: практика и срезы</h1>
+    <p class="lead">
+      Сначала урок с теорией и живыми примерами, потом задачи на эту тему. Пиши запрос прямо здесь — он выполняется
+      на настоящей базе в браузере и проверяется автоматически. Решённые задачи сворачиваются. В обычных задачах можно раскрыть решение. В срезах оно доступно только после зачёта.
+    </p>
+    <div class="search">
+      <input id="q" type="search" placeholder="Поиск по задачам и урокам — Ctrl/⌘K" autocomplete="off" spellcheck="false" aria-label="Поиск по задачам и урокам">
+      <span id="q-count" class="q-count" aria-live="polite"></span>
+    </div>
+    <div class="top">
+      <span>Решено: <b id="progress">0 из 0</b></span>
+      <span id="stats"></span>
+      <div class="controls"><a class="navlink" href="../plan/">Маршрут</a> <a class="navlink" href="../plan/day/">План на день</a>
+      <button type="button" id="journal-jump">Журнал: 0</button>
+      <button type="button" id="next-open">К следующей</button>
+      <button type="button" id="collapse-all">Свернуть решённые</button>
+      <button type="button" id="theme-toggle" aria-label="Переключить тему" title="Тема">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+      </button>
+      <button type="button" id="reset-db">Сбросить базу</button>
+      <button type="button" id="reset-progress">Сбросить прогресс</button>
+    </div></div>
+  </header>
+
+  <p class="warn">
+    Движок здесь — SQLite (скомпилированный в WebAssembly, <code>sql.js</code>), а не PostgreSQL.
+    <code>SELECT</code>, <code>JOIN</code>, <code>GROUP BY</code>, подзапросы, <code>WITH</code>, оконные функции и <code>CASE</code>
+    работают сходно, но детали различаются. Здесь даты хранятся в текстовом виде; SQLite также допускает числовые форматы дат и таблицы <a href="https://www.sqlite.org/stricttables.html" target="_blank" rel="noopener">STRICT</a>. Для обычных задач важны значения и порядок колонок; где проверяются названия, это отмечено отдельно.
+  </p>
+
+  <p class="note"><a href="#task-cut1-v2-01">Срез 1 · Посылки</a> · <a href="#task-cut2-v2-01">Срез 2 · Сборки проекта</a></p>
+  <h2>Данные для основной практики</h2>
+
+  <div class="data">
+    <h3>pharmacy <span>— аптеки</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>city</th><th>name</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Москва</td><td>Аптека №1</td></tr>
+          <tr><td>2</td><td>Москва</td><td>Аптека №2</td></tr>
+          <tr><td>3</td><td>Тула</td><td>Аптека №3</td></tr>
+          <tr><td>4</td><td>Тула</td><td>Аптека №4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>drug <span>— препараты, <code>is_rx</code> = 1 рецептурный</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>name</th><th>is_rx</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Аспирин</td><td>0</td></tr>
+          <tr><td>2</td><td>Амоксициллин</td><td>1</td></tr>
+          <tr><td>3</td><td>Витамин D</td><td>0</td></tr>
+          <tr><td>4</td><td>Инсулин</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>sale <span>— продажи: <code>qty</code> упаковок по <code>price</code></span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>sale_date</th><th>pharmacy_id</th><th>drug_id</th><th class="num">qty</th><th class="num">price</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>2026-11-03</td><td>1</td><td>1</td><td class="num">2</td><td class="num">150</td></tr>
+          <tr><td>2</td><td>2026-11-03</td><td>1</td><td>2</td><td class="num">1</td><td class="num">800</td></tr>
+          <tr><td>3</td><td>2026-11-07</td><td>2</td><td>1</td><td class="num">5</td><td class="num">150</td></tr>
+          <tr><td>4</td><td>2026-11-12</td><td>3</td><td>4</td><td class="num">1</td><td class="num">2500</td></tr>
+          <tr><td>5</td><td>2026-11-15</td><td>3</td><td>3</td><td class="num">3</td><td class="num">900</td></tr>
+          <tr><td>6</td><td>2026-11-18</td><td>4</td><td>3</td><td class="num">2</td><td class="num">900</td></tr>
+          <tr><td>7</td><td>2026-11-24</td><td>2</td><td>4</td><td class="num">1</td><td class="num">2500</td></tr>
+          <tr><td>8</td><td>2026-12-02</td><td>1</td><td>1</td><td class="num">1</td><td class="num">150</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:.3rem 0 0; font-size:.83rem; color:var(--muted)">
+      Выручка строки = <code>qty * price</code>. Строка 8 — декабрь: во всё, что «за ноябрь», не входит.
+    </p>
+
+    <h3>import_sale <span>— грязный импорт: даты в двух форматах, пробелы, числа текстом, NULL</span></h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th>id</th><th>sold_at</th><th>pharmacy</th><th>drug</th><th>qty</th><th>price</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>2026-11-03</td><td>Аптека №1</td><td>Аспирин</td><td>2</td><td>150</td></tr>
+          <tr><td>2</td><td>03.11.2026</td><td>" Аптека №1 "</td><td>Аспирин</td><td>1</td><td>800</td></tr>
+          <tr><td>3</td><td>2026-11-07</td><td>Аптека №2</td><td>Аспирин</td><td>5</td><td>150</td></tr>
+          <tr><td>4</td><td>2026-11-12</td><td>Аптека №3</td><td>Инсулин</td><td>1</td><td>2 500</td></tr>
+          <tr><td>5</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>NULL</td><td>900</td></tr>
+          <tr><td>6</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>3</td><td>900</td></tr>
+          <tr><td>7</td><td>2026-11-24</td><td>Аптека №2</td><td>Инсулин</td><td>1</td><td>2500</td></tr>
+          <tr><td>8</td><td>2026-12-02</td><td>Аптека №1</td><td>Аспирин</td><td>1</td><td>150</td></tr>
+          <tr><td>9</td><td>2026-11-15</td><td>Аптека №3</td><td>Витамин D</td><td>3</td><td>900</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:.3rem 0 0; font-size:.83rem; color:var(--muted)">
+      Это не «правильная» таблица, а то, что пришло из файла: <code>qty</code> и <code>price</code> — текст, у строки 5 нет количества,
+      строки 6 и 9 дублируются, у строки 2 дата другого формата, у названий аптек лишние пробелы.
+    </p>
+  </div>
+
+  <h2>Песочница</h2>
+  <div class="task sandbox">
+    <p class="prompt">Изменения в песочнице сохраняются до перезагрузки или сброса базы. Каждая попытка в задании начинается с чистых данных, независимо от песочницы.</p>
+    <label for="sb-sql" class="hint">Запрос</label>
+    <div class="editor" id="sb-editor">
+      <pre class="hl" aria-hidden="true"><code></code></pre>
+      <textarea id="sb-sql" spellcheck="false" placeholder="SELECT * FROM sale LIMIT 5;">SELECT * FROM sale;</textarea>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" data-run="sb">Выполнить</button>
+    </div>
+    <div class="out" id="sb-out"></div>
+  </div>
+
+  <div id="journal-root" class="journal"></div>
+
+  <div id="tasks-root"></div>
+
+  <footer>
+    SQL-тренировка · данные вымышленные, схема учебная · движок sql.js (SQLite WASM) ·
+    <a href="../plan/">весь маршрут и материалы</a>
+  </footer>
+
+</div>
+
+<script src="vendor/sql-wasm.js"></script>
+<script src="search.js?v=2"></script>
+<script src="journal.js?v=2"></script>
+<script src="result-compare.js?v=3"></script>
+<script src="training-progress.js?v=1"></script>
+<script src="theme.js"></script>
+<script src="tasks.js?v=6"></script>
+<script src="controls-v2.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const STORE = "sql-training-progress-v2";
+  const LEGACY_STORE = "sql-training-progress-v1";
+  const { seed, tasks, lessons, blocks, controls } = window.SQL_TRAINING;
+
+  let SQL = null;
+  let db = null;
+  const expected = {};          // id -> {columns, values}
+  const lessonResults = {};     // "n-i" -> {columns, values} | {error}
+  const schemaData = {};        // таблица -> {columns, values}
+  const TABLE_ORDER = ["pharmacy", "drug", "sale", "import_sale"];
+  const progress = window.TrainingProgress.bind(STORE, loadState());
+  const state = progress.state;
+  const path = window.TrainingProgress.sequence(tasks, blocks, location.search);
+  const nextButton = document.getElementById("next-open");
+  function updateNext() {
+    const next = path.next(state);
+    if (path.daily) {
+      nextButton.textContent = next ? "К следующей задаче дня" : "Вернуться в план дня";
+      nextButton.disabled = false;
+    } else {
+      nextButton.textContent = next ? "К следующей" : "Все задачи решены";
+      nextButton.disabled = !next;
+    }
+  }
+
+  const J = window.SQLJournal;
+  const ENGINE = "sqlite";
+  let journal = J.load(progress.storage());
+  const journalFilters = { cause: "", dueOnly: false };
+
+  const root = document.getElementById("tasks-root");
+  if (path.daily) {
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "В плане сегодня: " + path.list.map(t => t.title).join(" · ") + ". После этой группы вернись в план дня для самопроверки.";
+    document.querySelector("header").after(note);
+  }
+  const progressEl = document.getElementById("progress");
+  const statsEl = document.getElementById("stats");
+  const searchEl = document.getElementById("q");
+  const qCount = document.getElementById("q-count");
+
+  // ── состояние ─────────────────────────────────────────────
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      if (raw) {
+        const s = JSON.parse(raw);
+        return s;
+      }
+      // миграция со старой версии (плоская карта id -> true)
+      const old = localStorage.getItem(LEGACY_STORE);
+      if (old) {
+        const s = JSON.parse(old);
+        if (s && typeof s === "object" && !Array.isArray(s)) {
+          return { passed: s, queries: {} };
+        }
+      }
+    } catch (e) {}
+    return { passed: {}, queries: {} };
+  }
+
+  function saveState() { progress.commit(); }
+
+  // ── база ───────────────────────────────────────────────────
+  function newDb(task, extra = false) {
+    const d = new SQL.Database();
+    const fixture = task && task.control ? controls.fixtures[task.block] : null;
+    d.run(fixture ? fixture.seed : seed);
+    if (fixture && extra) d.run(fixture.extra);
+    if (task?.variant && extra) d.run(task.variant);
+    if (fixture) d.run("PRAGMA query_only = ON");
+    return d;
+  }
+
+  function runOn(d, query, log = null) {
+    // sql.js exec omits empty SELECTs. Keep the final result table, even if it has no rows.
+    let result = null;
+    for (const statement of d.iterateStatements(query)) {
+      const columns = statement.getColumnNames();
+      const values = [];
+      while (statement.step()) values.push(statement.get());
+      if (columns.length) result = { columns, values };
+      if (log) log.push(d.exec("SELECT type,name FROM sqlite_master ORDER BY name")[0]?.values || []);
+    }
+    return result;
+  }
+
+  function runQuery(query, task, extra = false) {
+    if (!task) return runOn(db, query);
+    const d = newDb(task, extra);
+    try {
+      const log = [];
+      const result = runOn(d, query, task.scratch && !task.control ? log : null);
+      if (result && task.scratch && !task.control) result.changes = inspectChanges(d, task, log);
+      return result;
+    } finally { d.close(); }
+  }
+
+  function inspectChanges(d, task, log) {
+    const rows = sql => d.exec(sql)[0]?.values || [];
+    const objects = rows("SELECT type,name FROM sqlite_master WHERE type IN ('table','view','index') AND name NOT LIKE 'sqlite_%' ORDER BY type,name");
+    const details = {};
+    for (const [type,name] of objects) {
+      const ident = '"' + name.replace(/"/g, '""') + '"';
+      if (type === "index") {
+        details[name] = rows("PRAGMA index_xinfo(" + ident + ")").map(row=>[row[2],row[3],row[4]]);
+      } else if (!TABLE_ORDER.includes(name)) {
+        const columns = rows("PRAGMA table_info(" + ident + ")").map(r=>[r[1],r[2].toUpperCase(),r[3],r[5],r[4]?.replace(/^['"]|['"]$/g,"")]);
+        const rowsCount = rows("SELECT COUNT(*) FROM " + ident)[0][0];
+        const links = rows("PRAGMA foreign_key_list(" + ident + ")").map(r=>[r[2],r[3],r[4]]).sort();
+        const unique = rows("PRAGMA index_list(" + ident + ")").filter(r=>r[2] && r[3] === "u").map(r=>rows("PRAGMA index_info('" + r[1].replace(/'/g,"''") + "')").map(x=>x[2])).sort();
+        details[name] = {columns,rowsCount,links,unique};
+      }
+    }
+    const required = {
+      "b8-t4":"tag", "b8-t5":"draft_note", "b8-t6":"temp_marker",
+      "b10-t6":"idx_sale_date", "b12-t5":"tmp_log"
+    }[task.id];
+    const existed = !required || log.some(snapshot => snapshot.some(row => row[1] === required));
+    const accepts = sql => {
+      d.run("SAVEPOINT probe");
+      try { d.run(sql); return true; }
+      catch (_) { return false; }
+      finally { d.run("ROLLBACK TO probe; RELEASE probe"); }
+    };
+    const constraints = [];
+    if (task.id === "b8-t2") for (const n of [0,1,5,6])
+      constraints.push(accepts("INSERT INTO plan(title,priority) VALUES ('Тест',"+n+")"));
+    if (task.id === "b12-t9") for (const n of [-1,0,15])
+      constraints.push(accepts("INSERT INTO plan(name,price) VALUES ('Тест',"+n+")"));
+    return JSON.stringify({objects,details,existed,constraints});
+  }
+
+  // ── сравнение ──────────────────────────────────────────────
+  const {sameRows, diagnose, numberInput} = window.SQLResultCompare;
+
+  // ── рендер таблицы результата ──────────────────────────────
+  function tableNode(res, limit = 50) {
+    const box = document.createElement("div");
+    box.className = "scroller result";
+    const table = document.createElement("table");
+
+    const sample = res.values.slice(0, 20);
+    const numeric = res.columns.map((_, ci) => {
+      let seen = false;
+      for (const row of sample) {
+        const v = row[ci];
+        if (v === null || v === undefined) continue;
+        if (typeof v !== "number") return false;
+        seen = true;
+      }
+      return seen;
+    });
+
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    res.columns.forEach((c, ci) => {
+      const th = document.createElement("th");
+      th.textContent = c;
+      if (numeric[ci]) th.className = "num";
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    res.values.slice(0, limit).forEach(row => {
+      const tr = document.createElement("tr");
+      row.forEach((v, ci) => {
+        const td = document.createElement("td");
+        td.textContent = v === null ? "NULL" : String(v);
+        if (numeric[ci]) td.className = "num";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+
+    if (res.values.length > limit) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.style.padding = ".4rem .7rem";
+      p.textContent = "Показаны первые " + limit + " строк из " + res.values.length + ".";
+      box.appendChild(p);
+    }
+    return box;
+  }
+
+  function msg(text, kind) {
+    const p = document.createElement("p");
+    p.className = "msg " + kind;
+    p.textContent = text;
+    return p;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  // ── урок ───────────────────────────────────────────────────
+  function lessonCard(lesson) {
+    const box = document.createElement("section");
+    box.className = "lesson";
+    box.id = "lesson-" + lesson.n;
+
+    box.dataset.search = [lesson.title, lesson.intro.replace(/<[^>]+>/g, " ")]
+      .join(" ").toLowerCase();
+
+    box.append(el("span", "top-label", "урок " + lesson.n));
+    box.append(el("h3", "", lesson.title));
+
+    const intro = el("div", "intro");
+    intro.innerHTML = lesson.intro;
+    box.appendChild(intro);
+
+    lesson.examples.forEach((ex, i) => {
+      const card = el("div", "example");
+      const block = el("div", "sqlblock");
+      block.append(el("span", "sqlblock-label", ex.caption));
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
+      code.textContent = ex.sql;
+      pre.appendChild(code);
+      block.appendChild(pre);
+
+      card.append(block, el("span", "result-label", "Результат на этой базе"));
+
+      const res = lessonResults[lesson.n + "-" + i];
+      if (!res) {
+        card.appendChild(msg("Пример не выполнился.", "err"));
+      } else if (res.error) {
+        card.appendChild(msg(res.error, "err"));
+      } else if (!res.values.length) {
+        card.appendChild(msg("Нет строк результата.", "info"));
+      } else {
+        card.appendChild(tableNode(res));
+        card.appendChild(el("p", "note", "Строк: " + res.values.length));
+      }
+
+      if (ex.note) {
+        const note = el("p", "note");
+        note.innerHTML = ex.note;
+        card.appendChild(note);
+      }
+
+      box.appendChild(card);
+    });
+
+    if (lesson.n === 5) {
+      const drill = el("section","example");
+      drill.append(el("h3","","Перед практикой: что значит одна строка?"));
+      const question = el("label","hint","Есть четыре выдачи книг в классах А, Б, А, В. Сколько строк даст группировка по классу?");
+      const groups = document.createElement("input");
+      groups.id = "drill-groups"; groups.className="answer"; groups.inputMode = "numeric"; question.htmlFor=groups.id;
+      const second = el("label","hint","Сколько строк даст один общий COUNT без группировки?");
+      const count = document.createElement("input");
+      count.id = "drill-total"; count.className="answer"; count.inputMode = "numeric"; second.htmlFor=count.id;
+      const button = el("button","primary","Сверить прогноз");
+      button.type = "button";
+      const result = el("p","note"); result.setAttribute("role","status");
+      button.onclick = () => {
+        result.textContent = numberInput(groups.value,true) !== 3 ? "Выпиши разные классы, не сами выдачи. Сколько групп?" :
+          numberInput(count.value,true) !== 1 ? "Классы уже не разделены. Сколько общих итогов?" :
+          "Верно. Теперь сравни в песочнице 2 / 5 и 2.0 / 5. Объясни различие, затем переходи к №59.";
+      };
+      drill.append(question,groups,second,count,button,result);
+      box.append(drill);
+    }
+    return box;
+  }
+
+  // ── подсветка SQL ─────────────────────────────────────────
+  const SQL_KEYWORDS = new Set(("SELECT FROM WHERE JOIN INNER LEFT RIGHT FULL OUTER ON GROUP BY " +
+    "HAVING ORDER LIMIT OFFSET AS AND OR NOT IN IS NULL EXISTS WITH CASE WHEN THEN ELSE END " +
+    "DISTINCT UNION ALL BETWEEN LIKE ASC DESC CROSS CREATE TABLE ALTER ADD COLUMN DROP RENAME TO " +
+    "DEFAULT INSERT INTO VALUES UPDATE SET DELETE PRIMARY KEY INTEGER TEXT USING OVER PARTITION " +
+    "RECURSIVE EXPLAIN QUERY PLAN INDEX UNIQUE FOREIGN KEY REFERENCES RETURNING CONFLICT DO " +
+    "MATERIALIZED NOT").split(" "));
+
+  const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK DENSE_RANK LAG LEAD " +
+    "COALESCE NULLIF CAST ABS LENGTH SUBSTR UPPER LOWER STRFTIME DATE DATETIME JULIANDAY PRINTF " +
+    "IFNULL TRIM REPLACE TOTAL GROUP_CONCAT JSON_EXTRACT JSON_TYPE GENERATE_SERIES DATE_TRUNC " +
+    "NOW RANDOM").split(" "));
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function highlightSql(sql) {
+    const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(sql)) !== null) {
+      out += escapeHtml(sql.slice(last, m.index));
+      const text = m[0];
+      if (m[1]) {
+        out += '<span class="hl-com">' + escapeHtml(text) + "</span>";
+      } else if (m[2]) {
+        out += '<span class="hl-str">' + escapeHtml(text) + "</span>";
+      } else if (m[3]) {
+        out += '<span class="hl-num">' + escapeHtml(text) + "</span>";
+      } else {
+        const up = text.toUpperCase();
+        if (SQL_KEYWORDS.has(up)) out += '<span class="hl-kw">' + escapeHtml(text) + "</span>";
+        else if (SQL_FUNCS.has(up)) out += '<span class="hl-fn">' + escapeHtml(text) + "</span>";
+        else out += escapeHtml(text);
+      }
+      last = m.index + text.length;
+    }
+    out += escapeHtml(sql.slice(last));
+    return out + "\n";
+  }
+
+  function wireEditor(ta, pre) {
+    const code = pre.querySelector("code");
+
+    function sync() {
+      code.innerHTML = highlightSql(ta.value);
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+    }
+
+    ta.addEventListener("input", sync);
+    ta.addEventListener('draft:refresh', sync);
+    ta.addEventListener("scroll", () => {
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
+    });
+    ta.addEventListener("keydown", e => {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      const start = ta.selectionStart, end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + "  " + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + 2;
+    ta.dispatchEvent(new Event('input'));
+      sync();
+    });
+
+    sync();
+    return sync;
+  }
+
+  // ── данные рядом с задачей ────────────────────────────────
+  function tablesUsedBy(sql) {
+    return TABLE_ORDER.filter(t => new RegExp("\\b" + t + "\\b").test(sql));
+  }
+
+  function taskData(tables) {
+    const box = el("div", "task-data" + (tables.length > 1 ? " two" : ""));
+
+    tables.forEach(t => {
+      const cell = document.createElement("div");
+      const cap = el("span", "dcap");
+      cap.innerHTML = "Таблица: <b>" + t + "</b>";
+      cell.appendChild(cap);
+      const res = schemaData[t];
+      cell.appendChild(res ? tableNode(res) : msg("Нет данных.", "err"));
+      if (res && res.columns.length > 4) cell.style.gridColumn = "1 / -1";
+      box.appendChild(cell);
+    });
+
+    return box;
+  }
+
+  // ── задача ─────────────────────────────────────────────────
+  function taskKind(task) {
+    return task.kind || "query";
+  }
+
+  function taskSummary(task) {
+    return [task.title, task.prompt.replace(/<[^>]+>/g, " "), task.hint &&
+      task.hint.replace(/<[^>]+>/g, " ")].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function saveQuery(id, value) {
+    progress.draft(id,value);
+  }
+
+  function taskCard(task, index) {
+    const kind = taskKind(task);
+    const card = document.createElement("article");
+    card.className = "task" + (state.passed[task.id] ? " is-passed" : "");
+    card.id = "task-" + task.id;
+    card.dataset.search = taskSummary(task);
+    card.dataset.num = String(index + 1);
+
+    const shell = document.createElement("details");
+    shell.className = "shell";
+    shell.open = !state.passed[task.id];
+
+    const summary = el("summary", "task-summary");
+    const meta = el("div", "meta");
+    meta.append(el("span", "", "задача " + (index + 1)));
+    meta.append(el("span", "", "блок " + task.block));
+    const badge = el("span", "badge", "решено");
+    badge.hidden = !state.passed[task.id];
+    badge.dataset.badge = task.id;
+    meta.append(badge);
+    summary.appendChild(meta);
+    summary.appendChild(el("h3", "", task.title));
+    shell.appendChild(summary);
+
+    const body = el("div", "task-body");
+    shell.appendChild(body);
+    card.appendChild(shell);
+
+    const prompt = el("p", "prompt");
+    prompt.innerHTML = task.prompt;
+    body.appendChild(prompt);
+
+    if (task.id === "t8") {
+      const step = el("p","note");
+      step.innerHTML = 'Хочешь разобрать шаг отдельно? <a href="#lesson-5">Именованный результат и число строк</a> · <a href="#task-b5-t1">упражнение №59</a>. Черновик этой задачи останется здесь.';
+      body.appendChild(step);
+    }
+    if (task.hint) {
+      const hintBox = document.createElement("details");
+      hintBox.className = "hint-toggle";
+      hintBox.appendChild(el("summary", "", "Подсказка"));
+      const hintBody = el("div", "hint-body");
+      hintBody.innerHTML = task.hint;
+      hintBox.appendChild(hintBody);
+      body.appendChild(hintBox);
+    }
+
+    if (task.control) {
+      const data = el("details", "hint-toggle");
+      data.append(el("summary", "", "Условия и исходные таблицы среза"),
+        el("p", "note", controls.fixtures[task.block].note), taskData(controls.fixtures[task.block].tables));
+      body.appendChild(data);
+    } else {
+      const used = tablesUsedBy(task.ref || "");
+      if (used.length) body.appendChild(taskData(used));
+    }
+
+    // решение и эталонный результат — в свёрнутом блоке
+    const det = document.createElement("details");
+    det.className = "solution";
+    const sum = el("summary", "", "Решение и ожидаемый результат");
+    det.appendChild(sum);
+    const sbody = el("div", "body");
+    if (task.ref || task.solutionSql) {
+      const block = el("div", "sqlblock");
+      block.append(el("span", "sqlblock-label", kind === "choice" ? "Запрос из условия" : "Решение"));
+      const pre = document.createElement("pre");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = task.ref || task.solutionSql;
+      pre.appendChild(codeEl);
+      block.appendChild(pre);
+      sbody.appendChild(block);
+    }
+    if (task.solutionText) {
+      const p = el("p", "note");
+      p.innerHTML = task.solutionText;
+      sbody.appendChild(p);
+    }
+    const exp = expected[task.id];
+    if (exp && exp.columns.length) {
+      sbody.appendChild(el("span", "result-label", "Ожидаемый результат"));
+      sbody.appendChild(tableNode(exp));
+    }
+    det.appendChild(sbody);
+    progress.solution(det, task.id);
+    if (state.passed[task.id] && !state.verified[task.id] &&
+        (task.variant || task.resultRows || task.kind === "error" || task.scratch && !task.control))
+      body.appendChild(el("p","note","Прежний зачёт сохранён. Новую проверку можно пройти отдельно."));
+    if (state.seen[task.id] && !state.passed[task.id])
+      body.appendChild(el("p","note","Разбор уже открывался. Попробуй повторить решение без подсказки."));
+
+    const out = el("div", "out");
+    out.setAttribute("aria-live","polite");
+
+    if (kind === "choice") {
+      renderChoice();
+    } else if (kind === "numeric") {
+      renderNumeric();
+    } else {
+      renderQuery();
+    }
+
+    if (!task.control || state.passed[task.id] === true) body.appendChild(det);
+    return card;
+
+    // ── query / error ───────────────────────────────────────
+    function renderQuery() {
+      const label = el("label", "hint", "Твой запрос");
+      label.htmlFor = "sql-" + task.id;
+
+      const ta = document.createElement("textarea");
+      ta.id = "sql-" + task.id;
+      ta.spellcheck = false;
+      ta.value = state.queries[task.id] ?? task.startQuery ?? "";
+      ta.placeholder = "SELECT ...";
+
+      const editor = el("div", "editor");
+      const hlPre = document.createElement("pre");
+      hlPre.className = "hl";
+      hlPre.setAttribute("aria-hidden", "true");
+      hlPre.appendChild(document.createElement("code"));
+      editor.append(hlPre, ta);
+      const sync = wireEditor(ta, hlPre);
+
+      progress.watch(ta, task.id);
+      const row = el("div", "row");
+      const runBtn = el("button", "", "Выполнить");
+      runBtn.type = "button";
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.append(runBtn, checkBtn);
+
+      card.addEventListener("task:focus", () => {
+        shell.open = true;
+        ta.focus();
+        ta.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+
+      runBtn.addEventListener("click", () => {
+        clear(out);
+        let res;
+        try {
+          res = runQuery(ta.value, task);
+        } catch (e) {
+          out.appendChild(msg(String(e.message || e), "err"));
+          return;
+        }
+        if (!res) {
+          out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
+          return;
+        }
+        out.appendChild(tableNode(res));
+        out.appendChild(msg("Строк: " + res.values.length, "info"));
+      });
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        saveQuery(task.id, ta.value);
+        if (kind === "error") return checkError(ta.value);
+        return checkQuery(ta.value);
+      });
+
+      body.append(label, editor, row, out);
+      sync();
+    }
+
+    function checkQuery(value) {
+      function reject(text, table) {
+        out.appendChild(msg(text,"err"));
+        if (table) out.appendChild(tableNode(table));
+        offerJournal(task,text,out);
+      }
+      const want = expected[task.id];
+      let res;
+      try { res = runQuery(value, task); }
+      catch (e) { return reject(String(e.message || e)); }
+      const reason = diagnose(res,want,task);
+      if (reason) return reject(reason,res);
+      if (task.scratch && !task.control && res.changes !== want.changes)
+        return reject("Результат совпал, но структура базы отличается. Проверь объекты, колонки, ключи и связи из условия.");
+      if (task.control || task.variant) {
+        let other;
+        try { other = runQuery(task.ref,task,true); }
+        catch (e) { out.appendChild(msg("Второй набор сейчас недоступен. Зачёт не изменён.", "err")); return; }
+        try {
+          const reason = diagnose(runQuery(value, task, true),other,task);
+          if (reason) return reject("На исходных данных верно. На другом наборе: " + reason);
+        } catch (e) { return reject("На другом наборе с той же схемой запрос не выполнился."); }
+      }
+      markPassed();
+      const passed = task.control || task.variant ? "Верно на двух наборах данных." : "Верно. Строк: " + res.values.length + ".";
+      out.appendChild(msg(passed, "ok"));
+      if (!task.control) out.appendChild(tableNode(res));
+      noteReview(task, out);
+    }
+
+    function checkError(value) {
+      try {
+        runQuery(value, task);
+      } catch (e) {
+        const text = String(e.message || e);
+        const ok = text.toLowerCase().includes(String(task.expectError).toLowerCase());
+        if (ok) {
+          markPassed();
+          out.appendChild(msg("Верно. Сообщение: " + text, "ok"));
+          noteReview(task, out);
+        } else {
+          const fail = "Ошибка есть, но другая: " + text;
+          out.appendChild(msg(fail, "err"));
+          offerJournal(task, fail, out);
+        }
+        return;
+      }
+      const fail = "Запрос выполнился без ошибки, а должен упасть.";
+      out.appendChild(msg(fail, "err"));
+      offerJournal(task, fail, out);
+    }
+
+    // ── числовой ответ ──────────────────────────────────────
+    function renderNumeric() {
+      const label = el("label", "hint", task.resultRows ? "Значение cnt" : "Твой ответ");
+      let count;
+      if (task.resultRows) {
+        const rowLabel = el("label", "hint", "Число строк результата");
+        count = document.createElement("input");
+        count.type = "text";
+        count.className = "answer";
+        count.id = "rows-" + task.id;
+        rowLabel.htmlFor = count.id;
+        count.inputMode = "numeric";
+        count.value = state.queries[task.id + "-rows"] ?? "";
+        progress.watch(count,task.id + "-rows");
+        body.append(rowLabel, count);
+      }
+      label.htmlFor = "num-" + task.id;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.id = "num-" + task.id;
+      input.className = "answer";
+      input.placeholder = "Число";
+      input.value = state.queries[task.id] || "";
+      input.inputMode = Number.isInteger(task.answer) ? "numeric" : "decimal";
+      progress.watch(input, task.id);
+
+      const row = el("div", "row");
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.appendChild(checkBtn);
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        saveQuery(task.id, input.value);
+        if (count && numberInput(count.value,true) !== task.resultRows) {
+          out.appendChild(msg("Проверь число строк результата, а не число строк до подсчёта.", "err"));
+          return;
+        }
+        const got = numberInput(input.value, Number.isInteger(task.answer));
+        if (!isFinite(got)) {
+          out.appendChild(msg("Нужно число.", "err"));
+          return;
+        }
+        const want = Number(task.answer);
+        const tol = task.tolerance || 0;
+        if (Math.abs(got - want) <= tol) {
+          markPassed();
+          out.appendChild(msg("Верно: " + want + ".", "ok"));
+        } else {
+          out.appendChild(msg("Неверно. Попробуй ещё раз.", "err"));
+        }
+      });
+
+      body.append(label, input, row, out);
+    }
+
+    // ── выбор варианта ──────────────────────────────────────
+    function renderChoice() {
+      const list = el("div", "choices");
+      const name = "choice-" + task.id;
+      task.options.forEach((opt, i) => {
+        const lab = document.createElement("label");
+        lab.className = "choice";
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = String(i);
+        progress.choose(input, task.id);
+        const option = el("span");
+        option.innerHTML = opt.text;
+        lab.append(input, option);
+        list.appendChild(lab);
+      });
+
+      const row = el("div", "row");
+      const checkBtn = el("button", "primary", "Проверить");
+      checkBtn.type = "button";
+      row.appendChild(checkBtn);
+
+      checkBtn.addEventListener("click", () => {
+        clear(out);
+        const picked = list.querySelector("input:checked");
+        if (!picked) {
+          out.appendChild(msg("Выбери вариант.", "err"));
+          return;
+        }
+        const i = Number(picked.value);
+        if (task.options[i].correct) {
+          markPassed();
+          out.appendChild(msg("Верно.", "ok"));
+          if (task.explain) {
+            const p = el("p", "note");
+            p.innerHTML = task.explain;
+            out.appendChild(p);
+          }
+        } else {
+          out.appendChild(msg("Неверно.", "err"));
+        }
+      });
+
+      body.append(list, row, out);
+    }
+
+    function markPassed() {
+      state.passed[task.id] = true;
+      state.verified[task.id] = true;
+      if (task.control && !det.isConnected) body.appendChild(det);
+      saveState();
+      updateProgress();
+      badge.hidden = false;
+      card.classList.add("is-passed");
+      updateBlockCounts();
+    }
+  }
+
+  // ── прогресс ──────────────────────────────────────────────
+  function updateProgress() {
+    const done = tasks.filter(t => state.passed[t.id]).length;
+    progressEl.textContent = done + " из " + tasks.length;
+    updateNext();
+  }
+
+  // ── журнал ошибок ───────────────────────────────────────
+  function saveJournal() { if (!J.save(progress.storage(), journal)) progress.warn("Журнал не сохранён. Скопируй заметку и проверь хранилище."); }
+
+  function updateJournalCount() {
+    const st = J.stats(journal);
+    const btn = document.getElementById("journal-jump");
+    if (btn) btn.textContent = "Журнал: " + st.open + (st.due ? " · к повтору " + st.due : "");
+  }
+
+  function renderJournalSection() {
+    const box = document.getElementById("journal-root");
+    if (!box) return;
+    J.renderJournal(box, journal, {
+      engine: ENGINE,
+      filters: journalFilters,
+      onChange() { saveJournal(); renderJournalSection(); updateJournalCount(); },
+      onFilter(f) { Object.assign(journalFilters, f); renderJournalSection(); },
+      onJump(id) { jumpToTask(id); }
+    });
+  }
+
+  function jumpToTask(id) {
+    const card = document.getElementById("task-" + id);
+    if (!card) return;
+    if (card.matches("details")) {
+      card.parentElement.open = true;
+      card.open = true;
+    }
+    const shell = card.querySelector("details.shell");
+    if (shell) shell.open = true;
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+    const ta = card.querySelector("textarea");
+    if (ta) ta.focus();
+  }
+
+  function offerJournal(task, failure, out) {
+    const node = J.promptNode(task, failure, data => {
+      J.record(journal, {
+        engine: ENGINE,
+        taskId: task.id,
+        taskTitle: task.title,
+        block: task.block,
+        query: data.query,
+        failure: data.failure,
+        cause: data.cause,
+        rule: data.rule
+      });
+      saveJournal();
+      renderJournalSection();
+      updateJournalCount();
+    });
+    out.appendChild(node);
+  }
+
+  function noteReview(task, out) {
+    const touched = J.markSuccess(journal, ENGINE, task.id);
+    if (!touched.length) return;
+    saveJournal();
+    renderJournalSection();
+    updateJournalCount();
+    out.appendChild(msg("Повторение засчитано: запись в журнале сдвинута.", "info"));
+  }
+
+  function updateBlockCounts() {
+    document.querySelectorAll(".block-group").forEach(g => {
+      const list = tasks.filter(t => String(t.block) === g.dataset.block);
+      if (!list.length) return;
+      const done = list.filter(t => state.passed[t.id]).length;
+      const badge = g.querySelector(".blk-count");
+      if (badge) badge.textContent = done + "/" + list.length;
+      g.classList.toggle("block-done", done === list.length);
+    });
+  }
+
+  // ── поиск ──────────────────────────────────────────────────
+  function makeSearchText(node) {
+    return (node.dataset.search || "").toLowerCase();
+  }
+
+  function applyFilter(qRaw) {
+    const q = qRaw.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll(".block-group").forEach(g => {
+      let visible = 0;
+      g.querySelectorAll("[data-search]").forEach(node => {
+        const hit = !q || makeSearchText(node).includes(q);
+        node.hidden = !hit;
+        if (hit) visible++;
+      });
+      g.hidden = visible === 0;
+      if (visible) shown += visible;
+    });
+    qCount.textContent = q ? "найдено: " + shown : "";
+  }
+
+  // ── сборка страницы ───────────────────────────────────────
+  let seq = 0;
+
+  function render() {
+    const frag = document.createDocumentFragment();
+    seq = 0;
+
+    blocks.forEach(b => {
+      const list = tasks.filter(t => t.block === b.n);
+      const theLesson = lessons.find(l => l.n === b.n);
+      if (!list.length && !theLesson) return;
+
+      const group = el("section", "block-group");
+      group.dataset.block = String(b.n);
+
+      const sec = el("section", "block");
+      const h2 = el("h2", "", b.n + ". " + b.title);
+      const cnt = el("span", "blk-count", "");
+      h2.appendChild(cnt);
+      sec.append(h2);
+      if (b.know) {
+        const know = el("p", "know");
+        know.innerHTML = "Нужно знать: <b>" + b.know + "</b>";
+        sec.appendChild(know);
+      }
+      if (b.note) sec.appendChild(el("p", "block-note", b.note));
+      group.appendChild(sec);
+
+      if (controls && controls.fixtures[b.n]) {
+        const history = controls.history(state.passed,b.n);
+        sec.appendChild(el("p", "note", "Новый срез · 15 запросов. Выполни самостоятельно. Укажи имена колонок как в условии. Проверка сравнит оба набора данных; на втором могут появиться новые строки. Каждый запуск начинает с чистой базы среза."));
+        const archive = el("details", "hint-toggle");
+        archive.append(el("summary", "", "Архив старого среза: " + history.done + "/" + history.total + " · не входит в новый счётчик"));
+        for (const old of controls.legacy.filter(t => t.block === b.n)) {
+          const item = el("details", "hint-toggle");
+          item.id = "task-" + old.id;
+          item.append(el("summary", "", old.title + (state.passed[old.id] === true ? " · зачтено" : " · без отметки")));
+          const prompt = el("p", "prompt");
+          prompt.innerHTML = old.prompt;
+          item.append(prompt);
+          const text = state.queries[old.id];
+          if (typeof text === "string" && text.length) {
+            item.append(el("p", "note", "Твой сохранённый запрос:"), el("pre", "", text));
+          }
+          archive.append(item);
+        }
+        sec.append(archive);
+      }
+      if (theLesson) group.appendChild(lessonCard(theLesson));
+      if (b.n === 5) {
+        const guide = el("p","note");
+        guide.innerHTML = 'В блоке 5 номера закладок сохранены. Для первого знакомства начни с <a href="#task-b5-t1">№59: итог по дням</a>, затем <a href="#task-t8">№57</a> и <a href="#task-t15">№58</a>.';
+        group.append(guide);
+        const transfer = el("p", "note");
+        const transferLink = el("a", "", "Открыть второй набор данных");
+        transferLink.href = "block5/";
+        transfer.append(transferLink, document.createTextNode(" · необязательная практика на новых данных. Черновики и зачёты здесь не меняются."));
+        group.append(transfer);
+      }
+      list.forEach(t => group.appendChild(taskCard(t, seq++)));
+      frag.appendChild(group);
+    });
+
+    clear(root);
+    root.appendChild(frag);
+    updateProgress();
+    updateBlockCounts();
+    if (searchEl.value) applyFilter(searchEl.value);
+  }
+
+  // ── песочница ──────────────────────────────────────────────
+  function wireSandbox() {
+    const ta = document.getElementById("sb-sql");
+    const out = document.getElementById("sb-out");
+    wireEditor(ta, document.querySelector("#sb-editor .hl"));
+
+    document.querySelector('[data-run="sb"]').addEventListener("click", () => {
+      clear(out);
+      let res;
+      try {
+        res = runQuery(ta.value);
+      } catch (e) {
+        out.appendChild(msg(String(e.message || e), "err"));
+        return;
+      }
+      if (!res) {
+        out.appendChild(msg("Запрос выполнен, строк нет.", "info"));
+        return;
+      }
+      out.appendChild(tableNode(res));
+      out.appendChild(msg("Строк: " + res.values.length, "info"));
+    });
+  }
+
+  // ── кнопки ────────────────────────────────────────────────
+  function wireControls() {
+    const TS = window.TrainerSearch;
+    const handleSearch = () => {
+      const p = TS.parse(searchEl.value);
+      if (p) {
+        applyFilter("");
+        qCount.textContent = TS.hint(p);
+      } else {
+        applyFilter(searchEl.value);
+      }
+    };
+    searchEl.addEventListener("input", handleSearch);
+    searchEl.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        searchEl.value = "";
+        applyFilter("");
+        searchEl.blur();
+        return;
+      }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const p = TS.parse(searchEl.value);
+      const ok = p ? TS.jump(document, p) : TS.jumpFirstVisible(document);
+      if (!ok) qCount.textContent = "не найдено";
+    });
+    document.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchEl.focus();
+        searchEl.select();
+      }
+    });
+
+    document.getElementById("collapse-all").addEventListener("click", () => {
+      document.querySelectorAll(".task").forEach(card => {
+        const id = card.id.replace("task-", "");
+        if (state.passed[id]) card.querySelector("details.shell").open = false;
+      });
+    });
+
+    document.getElementById("journal-jump").addEventListener("click", () => {
+      const box = document.getElementById("journal-root");
+      if (box) box.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+
+    document.getElementById("next-open").addEventListener("click", () => {
+      const next = path.next(state);
+      if (!next && path.daily) { location.href = "../plan/day/"; return; }
+      searchEl.value = "";
+      applyFilter("");
+      if (!next) return;
+      const card = document.getElementById("task-" + next.id);
+      card.querySelector("details.shell").open = true;
+      card.dispatchEvent(new Event("task:focus"));
+      card.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+
+    document.getElementById("reset-db").addEventListener("click", () => {
+      db.close();
+      db = newDb();
+      document.getElementById("sb-out").replaceChildren();
+    });
+
+    document.getElementById("reset-progress").addEventListener("click", () => {
+      if (!confirm("Сбросить отметки и сохранённые запросы SQL, включая архив обоих старых срезов?")) return;
+      if (!progress.commit(true)) return;
+      render();
+    });
+  }
+
+  // ── старт ──────────────────────────────────────────────────
+  initSqlJs({ locateFile: f => "vendor/" + f })
+    .then(lib => {
+      SQL = lib;
+      db = newDb();
+
+      const ref = newDb();
+      tasks.forEach(t => {
+        if (!t.ref) return;
+        // scratch-задачи меняют схему, поэтому эталон считается на чистой базе
+        const d = t.scratch ? newDb(t) : ref;
+        try {
+          const log = [];
+          expected[t.id] = runOn(d,t.ref,t.scratch && !t.control ? log : null);
+          if (expected[t.id] && t.scratch && !t.control) expected[t.id].changes = inspectChanges(d,t,log);
+        } catch (e) {
+          console.error("expected failed", t.id, e);
+          expected[t.id] = { columns: [], values: [] };
+        } finally {
+          if (t.scratch) d.close();
+        }
+      });
+      ref.close();
+
+      if (controls) for (const [block, fixture] of Object.entries(controls.fixtures)) {
+        const d = newDb({control:true,block});
+        try {
+          for (const name of fixture.tables) schemaData[name] = d.exec("SELECT * FROM " + name)[0];
+        } finally { d.close(); }
+      }
+      TABLE_ORDER.forEach(t => {
+        const res = db.exec("SELECT * FROM " + t);
+        schemaData[t] = res.length ? res[res.length - 1] : { columns: [], values: [] };
+      });
+
+      lessons.forEach(l => {
+        const scratch = l.scratch || l.n === 8;
+        l.examples.forEach((ex, i) => {
+          const d = scratch ? newDb() : db;
+          try {
+            const res = d.exec(ex.sql);
+            lessonResults[l.n + "-" + i] = res.length
+              ? res[res.length - 1]
+              : { columns: [], values: [] };
+          } catch (e) {
+            lessonResults[l.n + "-" + i] = { error: String(e.message || e) };
+          }
+          if (scratch) d.close();
+        });
+      });
+
+      statsEl.textContent = lessons.length + " уроков · SQLite: " + tasks.length;
+      render();
+      renderJournalSection();
+      updateJournalCount();
+      wireSandbox();
+      wireControls();
+      function openAnchor() {
+        const hash = location.hash.slice(1);
+        if (hash.startsWith("task-")) {
+          const card = document.getElementById(hash);
+          const shell = card?.querySelector("details.shell");
+          if (shell) shell.open = true;
+          card?.scrollIntoView({block:"start"});
+        } else if (hash.startsWith("lesson-") || hash === "journal-root")
+          document.getElementById(hash)?.scrollIntoView({block:"start"});
+      }
+      window.addEventListener("hashchange", openAnchor);
+      openAnchor();
+    })
+    .catch(err => {
+      root.innerHTML = '<p class="msg err">Не удалось загрузить движок SQL: ' + err + "</p>";
+    });
+})();
+
+</script>
+</body>
+</html>

@@ -27,6 +27,11 @@ jobs:
                   assert parts[0] in ('index.html', '.nojekyll', 'plan', 'sql')
               archive.extractall('_study')
           PY
+          install -m 0644 release-overlay/sql/index.html _study/sql/index.html
+          mkdir -p _study/sql/block5
+          for f in index.html practice.css practice.js worker.js data.sql; do
+            install -m 0644 "release-overlay/sql/block5/$f" "_study/sql/block5/$f"
+          done
           test -s _study/plan/day/index.html
           test -s _study/sql/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa

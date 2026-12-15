@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WITH · второй набор данных</title>
+<link rel="stylesheet" href="practice.css">
+<script defer src="practice.js"></script>
+</head><body><main>
+<nav aria-label="Вернуться"><a href="../#lesson-5">← Блок 5: WITH</a> · <a href="../../plan/day/">План на день</a></nav>
+<h1>WITH: второй набор данных</h1>
+<p>Та же схема, что в тренажёре, но другие данные: две точки с одинаковым названием в одном городе, точка без продаж в ноябре и записи на границе месяца. Данные вымышленные.</p>
+<section aria-labelledby="exercise"><h2 id="exercise">Как потренироваться</h2>
+<ol>
+<li>Начни с <a href="../#task-b5-t1">№59</a>. Проверь свой запрос на этих данных: одинаковая дата встречается несколько раз, а среди строк есть конец октября и начало декабря. До запуска предскажи, что будет означать одна строка результата.</li>
+<li>После <a href="../#task-t8">№57</a> попробуй перенос: одна строка на каждую точку, у которой есть продажи в ноябре 2026. Покажи <code>pharmacy_id</code>, <code>name</code>, <code>revenue</code> и <code>share</code> (процент от общей выручки, округлённый до сотых). Уточни, что изменится, если считать только по названию.</li>
+<li>Дополнительно: включи в итог все точки, сохранив различие между «нет продаж за период» и настоящим нулём. Сначала запиши правило для такого случая своими словами.</li>
+</ol>
+<p>Это песочница: она не показывает эталон и не меняет зачёты или черновики основного тренажёра. Здесь можно проверить свой запрос без подсказки решения.</p></section>
+<section aria-labelledby="lab"><h2 id="lab">Запусти свой запрос</h2>
+<div id="presets" aria-label="Посмотреть исходные таблицы">
+<button type="button" data-table="pharmacy">Аптеки</button>
+<button type="button" data-table="sale">Продажи</button>
+<button type="button" data-table="drug">Товары</button>
+</div>
+<p>Кнопки показывают исходные таблицы, не меняя текст твоего запроса.</p>
+<label for="query">Запрос SQLite</label>
+<textarea id="query" rows="7" maxlength="20000" spellcheck="false" autocapitalize="off">SELECT * FROM sale ORDER BY id;</textarea>
+<div class="controls"><button id="run" type="button" disabled>Выполнить</button><span id="status" role="status" aria-live="polite">Загружаю SQLite…</span></div>
+<div id="output" tabindex="0" aria-label="Результат запроса"></div>
+</section>
+</main></body></html>

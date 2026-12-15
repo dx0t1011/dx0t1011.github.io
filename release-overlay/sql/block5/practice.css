@@ -1,0 +1,20 @@
+:root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif}
+body{margin:0}
+main{max-width:53rem;margin:auto;padding:1.2rem 1rem 3rem}
+a{color:LinkText}
+h1{font-size:clamp(1.65rem,5vw,2.5rem);line-height:1.12;margin:1.15rem 0 .65rem}
+h2{font-size:1.18rem;margin:.1rem 0 .6rem}
+section{border:1px solid GrayText;border-radius:.85rem;padding:clamp(.75rem,3vw,1.3rem);margin:1.05rem 0}
+ol{padding-left:1.4em}
+li+li{margin-top:.65rem}
+p:last-child{margin-bottom:0}
+textarea{width:100%;box-sizing:border-box;min-height:9rem;font:1rem/1.45 ui-monospace,monospace;padding:.65rem;border-radius:.5rem;resize:vertical}
+button{font:inherit;min-height:42px;padding:.35rem .65rem;border:1px solid GrayText;border-radius:.5rem;cursor:pointer}
+button:disabled{cursor:default}
+.controls,#presets{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin:.4rem 0 .65rem}
+label{display:block;font-weight:650;margin:.35rem 0}
+#output{max-width:100%;overflow:auto}
+table{border-collapse:collapse;white-space:nowrap;min-width:100%;text-align:left}
+th,td{border-bottom:1px solid GrayText;padding:.38rem .55rem}
+caption{text-align:left}
+code{overflow-wrap:anywhere}
