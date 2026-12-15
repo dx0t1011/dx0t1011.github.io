@@ -1,0 +1,45 @@
+name: Publish standalone study site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Extract verified public bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '9dcd8a5b48a0956502d08a621d8bc3393db8f434107146cdbb0cb7a601d0b6cf  study-site-public.zip' | sha256sum -c -
+          python - <<'PY'
+          from pathlib import PurePosixPath
+          from zipfile import ZipFile
+          with ZipFile('study-site-public.zip') as archive:
+              for entry in archive.infolist():
+                  parts = PurePosixPath(entry.filename).parts
+                  assert parts and '..' not in parts and not entry.filename.startswith('/')
+                  assert parts[0] in ('index.html', '.nojekyll', 'plan', 'sql')
+              archive.extractall('_study')
+          PY
+          test -s _study/plan/day/index.html
+          test -s _study/sql/index.html
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: _study
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
