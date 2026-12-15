@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
+<title>План на день · Учебный маршрут</title>
+<link rel="stylesheet" href="../theme.css?v=4">
+<style>
+  body {
+    padding: max(1rem, env(safe-area-inset-top)) clamp(.9rem, 3vw, 1.6rem) 4rem;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { display: grid; gap: .65rem; margin-bottom: 1.25rem; }
+  .topline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-family: var(--sans); font-weight: 800; font-size: clamp(1.6rem, 1rem + 2vw, 2.2rem); letter-spacing: -.03em; }
+  .date { font-size: .85rem; color: var(--muted); }
+  .head-actions { display: flex; align-items: center; gap: .5rem; }
+  .streak {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .38rem .8rem; border-radius: 999px;
+    background: var(--surface); border: 1px solid transparent;
+    box-shadow: var(--shadow-in);
+    font-size: .8rem; color: var(--muted);
+  }
+  .streak b { color: var(--ink); font-weight: 700; }
+  .budget { display: grid; gap: .2rem; font-size: .78rem; color: var(--muted); }
+  .budget select, .add input {
+    font: inherit; font-size: .88rem;
+    padding: .48rem .7rem;
+    border-radius: var(--r-s);
+    border: 1px solid transparent;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-in);
+  }
+  .budget select { font-size: .82rem; padding: .38rem .5rem; }
+  .progress-card {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+  }
+  .ring { --p: 0; position: relative; flex: 0 0 auto; width: 74px; height: 74px; border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0);
+    display: grid; place-items: center; }
+  .ring::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface); }
+  .ring span { position: relative; z-index: 1; font-size: .78rem; font-weight: 700; color: var(--ink); }
+  .progress-text { display: grid; gap: .15rem; }
+  .progress-text strong { font-size: 1rem; font-weight: 700; }
+  .progress-text span { font-size: .85rem; color: var(--muted); }
+  .progress-card .budget { margin-left: auto; }
+
+  h2 { margin: 1.6rem 0 .6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -.01em; }
+  ul.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+  .task {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .7rem;
+    padding: .9rem 1rem;
+    background: var(--surface); border-radius: var(--r-m);
+    box-shadow: var(--shadow-soft);
+  }
+  .task input {
+    appearance: none; -webkit-appearance: none; margin: .15rem 0 0; width: 22px; height: 22px;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+    cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow-in);
+  }
+  .task input:hover { border-color: var(--muted); }
+  .task input:checked { background: var(--accent); border-color: var(--accent); box-shadow: none; }
+  .task input:checked::after { content: ""; width: 6px; height: 11px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+  .task input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .task-body { display: grid; gap: .22rem; min-width: 0; }
+  .task-title { font-size: .95rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; font-size: .76rem; color: var(--muted); }
+  .kind { padding: .1rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--soft); font-size: .72rem; border: 1px solid var(--line); }
+  .kind--practice { background: var(--surface-2); }
+  .kind--video { background: var(--surface-2); }
+  .kind--course { background: var(--surface-2); }
+  .kind--block { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .kind--cut { background: transparent; color: var(--soft); border-style: dashed; }
+  .video-badge { padding: .1rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: .72rem; border: 1px solid var(--line); }
+  .rolled { color: var(--muted); font-size: .72rem; }
+  .task a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .task a:hover { border-color: var(--ink); }
+  .task-actions { display: flex; gap: .25rem; }
+  .icon-btn {
+    border: 0; background: transparent; color: var(--muted);
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    display: grid; place-items: center; font: inherit; font-size: .9rem;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .task.is-done { opacity: .5; }
+  .task.is-done .task-title { text-decoration: line-through; text-decoration-color: var(--muted); }
+
+  form.add { display: grid; grid-template-columns: 1fr auto auto; gap: .45rem; margin-top: 1rem; }
+  form.add input[type="number"] { width: 4.4rem; }
+  form.add button {
+    font: inherit; font-size: .88rem; font-weight: 600;
+    padding: .55rem 1rem; border-radius: 999px; border: 0;
+    background: var(--accent); color: var(--on-accent); cursor: pointer;
+    box-shadow: var(--shadow-soft);
+  }
+  .day-footer { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+  .day-footer button {
+    font: inherit; font-size: .82rem; font-weight: 600;
+    padding: .45rem .85rem; border-radius: 999px; border: 1px solid transparent;
+    background: var(--surface); color: var(--soft); cursor: pointer; box-shadow: var(--shadow-soft);
+  }
+  .day-footer button:enabled:hover { transform: translateY(-1px); }
+  .task input:disabled, .day-footer button:disabled, .add :disabled, .budget select:disabled { cursor: default; opacity: .65; }
+  .add input { min-width: 0; }
+  .next { overflow-wrap: anywhere; }
+  .empty { padding: 1.2rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r-m); font-size: .9rem; }
+  .next { margin-top: .6rem; padding: .7rem .9rem; border-radius: var(--r-s); background: var(--surface-2); font-size: .82rem; color: var(--muted); box-shadow: var(--shadow-in); }
+  nav.links { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .85rem; }
+  nav.links a { color: var(--muted); text-decoration: none; }
+  nav.links a:hover { color: var(--ink); }
+  .progress-text { flex: 1 1 12rem; }
+  @media (max-width: 520px) {
+    .progress-card { gap: .8rem; }
+    .progress-card .budget {
+      width: 100%; margin-left: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .progress-card .budget select { min-width: 9rem; }
+  }
+  @media (max-width: 430px) {
+    .topline h1 { font-size: 1.75rem; }
+    form.add { grid-template-columns: 1fr auto; }
+    form.add input[type="number"] { width: 4.4rem; }
+    form.add button { grid-column: 1 / -1; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .session-card { margin: .9rem 0 1.4rem; background: var(--surface); border: 1px solid var(--line, currentColor); border-radius: 16px; padding: clamp(.85rem, 3vw, 1.35rem); }
+  .session-card h2 { margin: .3rem 0; color: var(--ink); font-size: 1.18rem; letter-spacing: -.02em; text-transform: none; }
+  .session-card p { margin: .4rem 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+  .session-start { display: inline-flex; align-items: center; min-height: 42px; padding: .28rem .9rem; border-radius: .6rem; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .9rem; text-decoration: none; margin: .35rem 0 0; }
+  [hidden] { display: none !important; }
+  #current-step { color: var(--ink); font-weight: 800; }
+  #next-instruction { margin-top: .7rem; }
+  .study-settings { margin: .75rem 0; }
+  .study-settings summary { cursor: pointer; color: var(--muted); font-size: .88rem; padding: .45rem 0; }
+  .study-settings summary:focus-visible, .session-start:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .session-kicker { font-size: .75rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .session-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+  .session-controls label { flex: 1 1 15rem; min-width: 0; }
+  .session-controls select { font-size: 1rem; width: 100%; min-height: 44px; }
+  .session-card button, .history button { min-height: 44px; font: inherit; padding: .45rem .7rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line, currentColor); border-radius: .5rem; cursor: pointer; }
+  .step-description { line-height: 1.5; margin: .2rem 0 .35rem; color: var(--muted); font-size: .85rem; }
+  .step-links { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .35rem 0 0; font-size: .88rem; overflow-wrap: anywhere; }
+  .task-meta a.step-start, .step-links a { color: var(--ink); text-decoration: underline; text-underline-offset: .17em; }
+  .history { margin: 1.15rem 0; }
+  .history summary { cursor: pointer; line-height: 1.5; padding: .45rem 0; color: var(--ink); }
+  .history ul { list-style: none; padding: 0; }
+  .history li { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .history .history-label { flex: 1 1 14rem; overflow-wrap: anywhere; }
+  .history p, #focus-status { color: var(--muted); font-size: .85rem; }
+  .task-body { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 520px) {
+    .progress-card .budget select, .add input { font-size: 16px; }
+    .session-controls button { flex: 1 1 auto; }
+    .task .icon-btn { min-width: 44px; min-height: 44px; }
+  }
+  .session-card,.progress-card {overflow-wrap:anywhere;}
+  .proof textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:88px;font:inherit;font-size:1rem;padding:.7rem;border-radius:.6rem;border:1px solid var(--line);color:var(--ink);background:var(--surface);margin:.5rem 0;}
+  .proof label,.proof button,.proof summary, .study-settings label {font-size:.9rem;line-height:1.45;}
+  .proof button,.review-actions button {min-height:44px; margin:.2rem .35rem .2rem 0;font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--surface);border-radius:.5rem;color:var(--ink);cursor:pointer;padding:.5rem .7rem;}
+  .proof button:disabled,.review-actions button:disabled{opacity:.65;cursor:default;}
+  #study-proof {margin:.8rem 0;}
+  #proof-summary {cursor:pointer;}
+  #proof-status, #proof-label {color:var(--ink);}
+  #course-tracks {display:grid;gap:.5rem;margin:.65rem 0;}
+  #course-tracks label {display:flex;align-items:start;gap:.45rem;}
+  #course-tracks input {flex-shrink:0;}
+  .session-controls button, .session-controls select{max-width:100%;}
+  .study-settings a,.proof a {color:var(--ink);}
+  .proof summary:focus-visible,button:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+  .review-actions {display:flex;flex-wrap:wrap;}
+  .proof-warning {color:var(--ink);font-size:.88rem;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="topline">
+      <h1>План на день</h1>
+      <div class="head-actions">
+        <span class="streak" id="streak">серия: <b>0</b></span>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Переключить тему" title="Тема">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="date" id="today-label"></div>
+  </header>
+
+  <section class="progress-card" aria-label="Прогресс дня">
+    <div class="ring" id="ring"><span id="ring-text">0%</span></div>
+    <div class="progress-text">
+      <strong id="progress-title">0 из 2 часов</strong>
+      <span id="progress-sub" aria-live="polite">осталось 0 задач</span>
+    </div>
+    <span class="budget" id="budget-now"></span>
+  </section>
+
+  <p id="storage-warning" role="status" hidden></p>
+  <section class="session-card" aria-labelledby="session-title">
+    <span class="session-kicker">Твой следующий шаг</span>
+    <h2 id="session-title">С чего начать</h2>
+    <p id="current-step"></p>
+    <p id="session-detail"></p>
+    <a class="session-start" id="session-start" hidden></a>
+    <button type="button" id="continue-session" hidden>Добавить следующее занятие</button>
+    <p id="next-instruction">После шага вернись и отметь выполненное. Галочка закрывает шаг дня, но не подтверждает навык.</p>
+    <p id="proof-status" role="status"></p>
+    <details class="proof" id="study-proof" hidden>
+      <summary id="proof-summary">Проверить навык на новом примере</summary>
+      <p id="proof-challenge"></p>
+      <label id="proof-label" for="proof-note">Новый пример: что изменил, чего ожидал и что получилось?</label>
+      <textarea id="proof-note" maxlength="1000" rows="3" placeholder="Только краткий вывод, без личных данных и ключей."></textarea>
+      <p id="proof-help"></p>
+      <button type="button" id="proof-save">Сохранить результат самопроверки</button>
+      <button type="button" id="proof-retry">Есть вопрос · повторить завтра</button>
+    </details>
+    <details class="study-settings" id="study-settings">
+      <summary>Настроить занятие</summary>
+      <div class="session-controls">
+        <label class="budget">Раздел <select id="focus"></select></label>
+    <label class="budget">
+      Время на сегодня
+      <select id="budget">
+        <option value="60">1 час</option>
+        <option value="90">1,5 часа</option>
+        <option value="120" selected>2 часа</option>
+        <option value="150">2,5 часа</option>
+        <option value="180">3 часа</option>
+      </select>
+    </label>
+        <button type="button" id="replace-session">Заменить сегодняшнее занятие</button>
+      </div>
+      <p id="focus-status" role="status"></p>
+      <details class="study-settings">
+        <summary>Курсы и дополнительные занятия</summary>
+        <p>В режиме «По маршруту» короткие фрагменты курсов уже стоят между уроками. Чтобы пройти больше, выбери дополнительные занятия. Начатый день не изменится.</p>
+        <div id="course-tracks"></div>
+        <a href="../courses/">Посмотреть все курсы и задания</a>
+      </details>
+    </details>
+  </section>
+  <h2 id="left-title">Шаги на сегодня</h2>
+  <ul class="tasks" id="list"></ul>
+
+  <details class="study-settings"><summary>Добавить своё дело</summary>
+  <form class="add" id="add-form">
+    <input type="text" id="add-title" placeholder="Своя задача…" aria-label="Название своей задачи">
+    <input type="number" id="add-min" min="5" max="180" step="5" value="30" aria-label="Минуты">
+    <button type="submit">Добавить</button>
+  </form>
+
+  <label><input type="checkbox" id="add-personal"> Личное дело, не входит в учебные минуты</label>
+  <p id="add-status" role="status"></p>
+  </details>
+  <div class="next" id="next-preview"></div>
+
+  <h2>Сделано сегодня</h2>
+  <ul class="tasks" id="done-list"></ul>
+
+  <details class="history" id="history">
+    <summary id="history-title">Прежний план и история отметок</summary>
+    <p>На новую очередь эти пункты не влияют. Ранее сделанное и незакрытые пункты сохранены.</p>
+    <ul id="history-list"></ul>
+  </details>
+
+  <div class="day-footer" id="day-finish">
+    <button type="button" id="close-day">Закрыть день</button>
+
+    <span id="footer-info"></span>
+  </div>
+
+  <nav class="links" aria-label="Учебные материалы">
+    <a href="../#plan">Все модули</a>
+    <a href="../#lesson-picker">Найти урок вне плана</a>
+    <a href="../progress/">Резервная копия</a>
+  </nav>
+
+</div>
+
+<script src="catalog-v1.js?v=20261215"></script>
+<script src="../lab-stages.js?v=20261215"></script>
+<script src="courses-v1.js?v=20261215"></script>
+<script src="../../sql/skills/route-map.js"></script>
+<script src="route-v1.js?v=20261215b"></script>
+<script src="scheduler-v2.js?v=20261215"></script>
+<script>
+(() => {
+  "use strict";
+
+  const STORE = "study-plan-v1";
+
+  const R = window.DAY_ROUTE;
+  const S = window.DAY_SCHEDULE;
+  if (!R || !S || !window.StudyCourses?.integrate || !window.StudyLabStages) {
+    const warning=document.getElementById("storage-warning");
+    warning.hidden=false;
+    warning.textContent="Не загрузились материалы планировщика. Обнови страницу; отметки не изменены.";
+    document.querySelectorAll("form input, form button, .session-card select, .session-card button, #budget, #close-day")
+      .forEach(el => el.disabled = true);
+    return;
+  }
+
+  // ── состояние ──────────────────────────────────────────────
+  function todayKey(d = new Date()) {
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  let writable = true;
+  let storageIssue="";
+  let observed=null;
+  function supported(x) {
+    return x && x.version === 7 && Array.isArray(x.tasks) && typeof x.date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.date <= todayKey() &&
+      (x.routeLayout === undefined || x.routeLayout === 1) && new Set(x.tasks.map(t => t?.id)).size === x.tasks.length && [60,90,120,150,180].includes(x.budget) &&
+      Number.isSafeInteger(x.streak) && x.streak >= 0 && x.tasks.every(t =>
+        t && typeof t.id === "string" && typeof t.title === "string" &&
+        typeof t.min === "number" && t.min > 0 && t.min <= 180 &&
+        ["today","done","archived","queued"].includes(t.status) &&
+        (t.link === undefined || typeof t.link === "string"));
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      observed=raw;
+      if (raw === null) return initFresh();
+      const s = JSON.parse(raw);
+      if (!supported(s)) throw Error("unsupported");
+      return S.setup(adopt(s));
+    } catch (e) {
+      writable = false;
+      return initFresh();
+    }
+  }
+
+  function initFresh() {
+    const s = {
+      version: 7,
+      date: todayKey(),
+      budget: 120,
+      tasks: [],
+      focus: "auto",
+      routeLayout: 1,
+      doneToday: 0,
+      streak: 0,
+      lastClosed: null
+    };
+    return S.setup(s);
+  }
+
+  function save(s) {
+    if (!writable) return;
+    try {
+      if(localStorage.getItem(STORE)!==observed) {
+        storageIssue="План изменился в другой вкладке. Чтобы не затереть его, запись остановлена. Скопируй несохранённый текст и обнови страницу.";
+        writable=false;return;
+      }
+      const raw=JSON.stringify(s);
+      if(raw!==observed)localStorage.setItem(STORE,raw);
+      observed=raw;
+    } catch (e) {
+      writable=false;storageIssue="Не удалось сохранить новые изменения. Скопируй текст и проверь свободное место. Старые данные не сброшены.";
+    }
+  }
+
+  function inDay(t) {
+    return t.status === "today" || t.status === "done";
+  }
+
+  function dayClosed(s) {
+    return s.lastClosed === s.date;
+  }
+
+  // Выполненное остаётся частью плана до смены даты.
+  function minutesToday(s) {
+    return S.minutes(s);
+  }
+
+  function adopt(s) {
+    if (s.routeLayout === 1) return s;
+    for (const t of s.tasks) {
+      // Preserve completed marks and custom work. Unfinished automatic
+      // entries remain reachable in the previous plan, without crowding today.
+      if (!R.legacy(t) || !["queued","today"].includes(t.status)) continue;
+      // Pinned work that was already carried gets a chance to finish; generic
+      // videos go to the old plan because they point to channels, not lessons.
+      if (t.status === "today" && (t.rolled || s.date < todayKey() || dayClosed(s)) && !t.video && !/^v/.test(t.id)) continue;
+      if (!dayClosed(s) && t.status === "today") t.status = "queued";
+    }
+    s.routeLayout = 1;
+    s.focus = R.recognized(s.focus) ? s.focus : "auto";
+    return s;
+  }
+
+  const fill=S.fill;
+  function rollover(s){
+    if(!S.rollover(s,todayKey()))return false;
+    save(s);return true;
+  }
+
+  // ── рендер ─────────────────────────────────────────────────
+  const el = id => document.getElementById(id);
+  const list = el("list");
+  const doneList = el("done-list");
+  const choose = el("focus");
+  for(const t of R.tracks) choose.add(new Option(t.label,t.id));
+  for(const track of window.StudyCourses.tracks||[]){
+    const label=document.createElement("label"), input=document.createElement("input");
+    input.type="checkbox"; input.value=track.id;
+    label.append(input,document.createTextNode(track.label));
+    el("course-tracks").append(label);
+    input.addEventListener("change",()=>{
+      if(refresh()||dayClosed(state))return;
+      const next=new Set(state.courseTracks);
+      if(input.checked)next.add(track.id);else next.delete(track.id);
+      state.courseTracks=[...next];
+      save(state);render(state);
+    });
+  }
+
+  function validLink(value) {
+    if(typeof value!=="string" || /[\\\x00-\x1f]/.test(value))return false;
+    if(value.startsWith("https://")){try{return new URL(value).protocol==="https:"}catch{return false;}}
+    return /^(?:\.\.\/)+[./#?&=%+a-zA-Z0-9_-]*$/.test(value);
+  }
+  function taskHref(t){
+    const match=(t.status==="today"||t.status==="queued")&&typeof t.link==="string"&&
+      t.link.match(/^\.\.\/\.\.\/sql\/#task-cut([12])-t1$/);
+    if(match)return "../../sql/#task-cut"+match[1]+"-v2-01";
+    if(!t.proofOnly&&t.id.startsWith("route-")&&t.id.endsWith("-practice")&&/^\.\.\/(?!\.\.\/)[^#?]+#lesson-/.test(t.link))
+      return t.link.replace(/#lesson-([a-zA-Z0-9_-]+)$/, "?lesson=$1#lesson-checks");
+    return t.link;
+  }
+  function makeLink(href,label) {
+    const link=document.createElement("a"); link.href=href; link.textContent=label;
+    // Keep the plan one Back away; external readings can open alongside it.
+    if(href.startsWith("https://")){link.target="_blank";link.rel="noopener noreferrer";}
+    return link;
+  }
+
+  const dateFmt = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+
+  function kindClass(kind) {
+    if (kind === "практика") return "kind kind--practice";
+    if (kind === "видео") return "kind kind--video";
+    if (kind === "курс") return "kind kind--course";
+    if (kind === "блок") return "kind kind--block";
+    if (kind === "срез") return "kind kind--cut";
+    return "kind";
+  }
+
+  function taskNode(t, s) {
+    const li = document.createElement("li");
+    li.className = "task" + (t.status === "done" ? " is-done" : "");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = t.status === "done";
+    cb.disabled = dayClosed(s) || !writable || !!(t.reviewUnit&&t.status!=="done");
+    cb.id = "task-" + t.id;
+    cb.setAttribute("aria-label","Отметить выполненным: "+t.title);
+    li.id="step-"+t.id;
+    cb.addEventListener("change", () => {
+      if (refresh() || dayClosed(s)) return;
+      if (cb.checked) {
+        if(t.milestone)t.previousMilestone=s.milestones[t.milestone]||null;
+        t.status = "done";
+        t.rolled = false;
+        s.doneToday += 1;
+        if(t.milestone)s.milestones[t.milestone]=s.date;
+      } else {
+        t.status = "today";
+        s.doneToday = Math.max(0, s.doneToday - 1);
+        if(t.milestone)s.milestones[t.milestone]=t.previousMilestone||null;
+        if(t.reviewUnit&&t.previousReview)s.reviews[t.reviewUnit]=t.previousReview;
+      }
+      save(s);
+      render(s);
+      const next=cb.checked ? list.querySelector("input[type=checkbox]")||el("close-day") : el(cb.id);
+      next?.focus();
+    });
+
+    const body = document.createElement("div");
+    body.className = "task-body";
+
+    const label = document.createElement("span");
+    label.className = "task-title";
+    label.textContent = t.title;
+
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
+
+    if (!t.video) {
+      const kind = document.createElement("span");
+      kind.className = kindClass(t.kind);
+      kind.textContent = t.kind;
+      meta.appendChild(kind);
+    }
+
+    const minutes = document.createElement("span");
+    minutes.textContent = t.min + " мин"+(t.personal?" · отдельно от учёбы":"");
+    meta.appendChild(minutes);
+
+    if (t.video) {
+      const badge = document.createElement("span");
+      badge.className = "video-badge";
+      badge.textContent = "видео дня";
+      meta.appendChild(badge);
+    }
+
+    if (t.rolled && t.status !== "done") {
+      const rolled = document.createElement("span");
+      rolled.className = "rolled";
+      rolled.textContent = "перенесено";
+      meta.appendChild(rolled);
+    }
+
+    if (validLink(t.link)) {
+      // Для незакрытого пункта из сохранённого v7 показать новый срез.
+      // История и сами записи остаются без изменений.
+      const link=makeLink(taskHref(t),t.video?"Открыть видео":t.kind==="теория"?"Открыть урок":"Открыть задание");
+      link.className="step-start";
+      if (R.isRoute(t) && !t.video) link.addEventListener("click",()=>{
+        if(!refresh()&&!dayClosed(s)){t.started=true;save(s);renderFocus(s);}
+      });
+      meta.appendChild(link);
+    }
+
+    body.appendChild(label);
+    if(t.note){
+      const desc=document.createElement("p"); desc.className="step-description"; desc.textContent=t.note;
+      body.appendChild(desc);
+    }
+    body.appendChild(meta);
+    if(Array.isArray(t.links)){
+      const related=document.createElement("div"); related.className="step-links";
+      for (const item of t.links) if(Array.isArray(item)&&typeof item[0]==="string"&&validLink(item[1])){
+        const link=makeLink(item[1],item[0]);
+        if(R.isRoute(t))link.addEventListener("click",()=>{
+          if(!refresh()&&!dayClosed(s)){t.started=true;save(s);renderFocus(s);}
+        });
+        related.append(link);
+      }
+      body.appendChild(related);
+    }
+
+    if(t.reviewUnit && t.status==="today" && writable&&!dayClosed(s)){
+      const row=document.createElement("div");row.className="review-actions";
+      for(const ok of [true,false]){
+        const btn=document.createElement("button");btn.type="button";btn.textContent=ok?"Получилось":"Повторить завтра";
+        btn.onclick=()=>{
+          if(refresh()||dayClosed(s))return;
+          t.previousReview=s.reviews[t.reviewUnit];S.assess(s,t.reviewUnit,ok);t.status="done";t.rolled=false;s.doneToday++;
+          save(s);render(s);
+        };
+        row.append(btn);
+      }
+      body.append(row);
+    }
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    if (t.status !== "done" && !dayClosed(s) && writable && !R.isRoute(t) && !t.video) {
+      const skip = document.createElement("button");
+      skip.type = "button";
+      skip.className = "icon-btn";
+      skip.title = "Отложить";
+      skip.setAttribute("aria-label", "Отложить задачу «" + t.title + "» в конец очереди");
+      skip.textContent = "↓";
+      skip.addEventListener("click", () => {
+        if (refresh() || dayClosed(s)) return;
+        t.status = "queued";
+        t.rolled = false;
+        t.deferDate = s.date;
+        s.tasks = s.tasks.filter(x => x !== t).concat([t]);
+        fill(s);
+        save(s);
+        render(s);
+      });
+      actions.appendChild(skip);
+    }
+
+    li.appendChild(cb);
+    li.appendChild(body);
+    li.appendChild(actions);
+    return li;
+  }
+
+  function render(s) {
+    document.documentElement.style.setProperty("--p", 0);
+
+    el("today-label").textContent = dateFmt.format(new Date());
+    el("streak").title="Дни с отмеченными шагами, включая видео. Это не оценка знаний.";
+    el("streak").innerHTML = "серия: <b>" + s.streak + "</b>";
+
+    const todayTasks = s.tasks.filter(t => t.status === "today")
+      .sort((a,b)=>Number(!!b.rolled)-Number(!!a.rolled) || Number(!!b.review)-Number(!!a.review));
+
+    const doneTasks = s.tasks.filter(t => t.status === "done");
+    const closed = dayClosed(s);
+
+    list.innerHTML = "";
+    doneList.innerHTML = "";
+
+    if (todayTasks.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = doneTasks.length ? "На сегодня всё сделано. Так держать." : "На сегодня задач нет.";
+      list.appendChild(empty);
+    } else {
+      todayTasks.forEach(t => list.appendChild(taskNode(t, s)));
+    }
+
+    if (doneTasks.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "Пока ничего не отмечено.";
+      doneList.appendChild(empty);
+    } else {
+      doneTasks.forEach(t => doneList.appendChild(taskNode(t, s)));
+    }
+
+    el("left-title").textContent = todayTasks.length
+      ? (closed ? "Перенесено: " : "Шаги на сегодня: ") + todayTasks.length
+      : "Шаги на сегодня";
+
+    const planned = minutesToday(s);
+    const doneMin = doneTasks.filter(t=>!t.personal).reduce((a, t) => a + t.min, 0);
+    const pct = planned ? Math.round(100 * doneMin / planned) : 0;
+    const progress = todayTasks.length ? Math.min(99, pct) : pct;
+    el("ring").style.setProperty("--p", progress);
+    el("ring-text").textContent = progress + "%";
+    el("progress-title").textContent = doneMin + " из " + planned + " мин";
+    el("progress-sub").textContent = closed
+      ? (todayTasks.length ? "День закрыт. На завтра: " + todayTasks.length : "День закрыт")
+      : todayTasks.length ? "Осталось: " + (planned - doneMin) + " мин"
+      : doneTasks.length ? "Всё выполнено. Можно закрыть день" : "На сегодня нет задач";
+
+    if (planned > s.budget) {
+      const reason = todayTasks.some(t => t.rolled) ? "С переносом" : "Сохранённый план";
+      el("progress-sub").textContent += " · " + reason + " на " + (planned - s.budget) + " мин сверх бюджета";
+    }
+
+    el("budget").value = String(s.budget);
+    el("budget-now").textContent = "Цель: "+s.budget+" мин";
+    if(!s.tasks.some(t=>t.video&&inDay(t))&&s.tasks.some(inDay))
+      el("progress-sub").textContent+=" · Видео не поместилось. Сохранённые шаги не сокращены.";
+    for(const input of el("course-tracks").querySelectorAll("input")){
+      input.checked=s.courseTracks.includes(input.value);input.disabled=closed||!writable;
+    }
+    el("add-personal").disabled=closed||!writable;
+    const notice = el("storage-warning");
+    notice.hidden = writable;
+    notice.textContent = writable ? "" : storageIssue || "Старое сохранение не читается или запись заблокирована. Показан пробный план; сохранённые данные не изменены. Скачай резервную копию перед возможным сбросом.";
+    el("budget").disabled = closed || !writable;
+    for (const field of el("add-form").elements) field.disabled = closed || !writable;
+    el("close-day").disabled = closed || !writable || !s.tasks.some(inDay);
+    el("close-day").textContent = closed ? "День закрыт"
+      : todayTasks.length ? "Закрыть день с переносом" : "Закрыть день";
+
+    const openRoute=todayTasks.find(t=>R.isRoute(t));
+    const unitToday=openRoute || doneTasks.find(t=>R.isRoute(t));
+    const registry=S.available(s);
+    const pv=R.candidates(s,registry).filter(u=>!s.tasks.some(t=>t.unit===u.id&&!t.video&&t.deferDate===s.date));
+    choose.value=R.recognized(s.focus)?s.focus:"auto";
+    choose.disabled=closed||!writable;
+    renderFocus(s);
+    const first=todayTasks[0];
+    const current=registry.index.get(unitToday?.unit);
+    const waiting=current&&!R.satisfied(s,current);
+    if(waiting&&!first&&!closed)el("progress-sub").textContent="Шаги отмечены. Проверка навыка ещё впереди.";
+    const proofStep=current && !current.practice && !closed && (first?.id.endsWith("-check")||!first);
+    renderProof(s,current,proofStep);
+    const start=el("session-start");
+    const mark=el("current-step");
+    const instruct=el("next-instruction");
+    start.hidden=closed||!first;
+    start.removeAttribute("target"); start.removeAttribute("rel");
+    mark.hidden=closed||!first;
+    instruct.hidden=closed||!first;
+    if(first && !closed){
+      const linked=validLink(first.link);
+      const selfCheck=first.kind==="самопроверка";
+      const href=selfCheck&&proofStep?"#study-proof":linked&&!selfCheck?taskHref(first):"#step-"+first.id;
+      start.href=href;
+      if(href.startsWith("https://")){start.target="_blank";start.rel="noopener noreferrer";}
+      const action=first.video?"Смотреть видео":first.review?(first.reviewUnit?"К повторению":first.link?"Открыть материал":"К заданию"):selfCheck?"К самопроверке":
+        first.kind==="теория"?"Читать урок":first.kind==="срез"||first.kind==="практика"&&linked?"Открыть практику":
+        linked?"Открыть задание":"К этому шагу";
+      start.textContent=action+" →";
+      mark.textContent=(first.rolled?"Перенесено: ":"Сейчас: ")+first.title+" · "+first.min+" мин";
+      start.onclick=e=>{
+        if (refresh()||dayClosed(s)){e.preventDefault();return;}
+        if(R.isRoute(first)&&!first.video){first.started=true;save(s);renderFocus(s);}
+        if(href==="#study-proof"){e.preventDefault();el("study-proof").open=true;el("proof-note").focus();return;}
+        if(href.startsWith("#step-") && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
+          e.preventDefault();
+          el("step-"+first.id)?.scrollIntoView({block:"start"});
+          el("task-"+first.id)?.focus({preventScroll:true});
+        }
+      };
+    } else if(!closed&&doneTasks.length){
+      start.hidden=false;
+      if(waiting&&current.practice&&current.remaining){
+        start.href=current.practice[0][1]; start.textContent="Вернуться к незачтённой задаче →"; start.onclick=null;
+      }else if(waiting&&current.remaining){
+        start.href=taskHref({id:"route-"+current.id+"-practice",link:current.link});start.textContent="Вернуться к вопросам →";start.onclick=null;
+      }else if(waiting){
+        start.href="#study-proof";start.textContent="К самопроверке →";start.onclick=e=>{e.preventDefault();el("study-proof").open=true;el("proof-note").focus();};
+      }else{
+        start.href="#day-finish";start.textContent="К завершению дня ↓";
+        start.onclick=e=>{e.preventDefault();el("close-day").focus();};
+      }
+    }
+    const more=el("continue-session");
+    const queuedNext=s.tasks.some(t=>R.isRoute(t)&&!t.video&&t.status==="queued"&&t.deferDate!==s.date&&t.focus===s.focus);
+    more.hidden=closed||!writable||!!waiting||!!openRoute||!(unitToday||doneTasks.some(t=>R.legacy(t)&&!t.video))||todayTasks.some(t=>R.legacy(t)&&!t.video)||s.budget-planned<45||(!pv.length&&!queuedNext);
+    el("session-title").textContent=closed ? "День закрыт" : first?.topic ||
+      (first?.review?"Повторение": first?"Сначала дело в списке":doneTasks.length?(waiting?"Шаги отмечены, навык ещё не проверен":"План на сегодня выполнен"):"На сегодня нового занятия нет");
+    el("session-detail").textContent=closed ? "Незакрытое останется в начале следующего дня." :
+      first ? (first.note||"Выполни этот шаг и отметь его в списке ниже.") :
+      doneTasks.length?(waiting?"Можно закончить день. План вернётся к незавершённому навыку, не сбрасывая сделанное.":"Можешь закрыть день.") :
+      "Для нового занятия нужно хотя бы 45 свободных минут. Можно изменить время или раздел в настройках.";
+    const nextPreview=el("next-preview");
+    nextPreview.textContent=pv[0]?"Следующее новое занятие: "+pv[0].label+" · "+pv[0].title+". Незакрытое переносится первым."
+      : "Новых занятий в выбранном разделе нет. Выбери другой раздел или вернись к практике.";
+    if(waiting)nextPreview.textContent="Текущая тема: "+current.title+". Следующий шаг откроется после проверки. Незавершённое останется в плане.";
+    if(planned<s.budget && !closed)nextPreview.textContent+=" В запасе "+(s.budget-planned)+" мин.";
+    const own=s.tasks.filter(t=>t.status==="queued"&&!R.legacy(t)&&!R.isRoute(t)&&!t.review);
+    if(own.length){
+      const extra=document.createElement("div"); extra.textContent="Свои задачи в очереди. Если дело не помещается, можно разбить его: "+own.map(t=>t.title+" ("+t.min+" мин)").join(" · ");
+      nextPreview.append(extra);
+      if(!closed&&writable)for(const t of own){
+        if(t.min<10)continue;
+        const split=document.createElement("button");split.type="button";split.textContent="Разделить: "+t.title;
+        split.onclick=()=>{
+          if(refresh()||dayClosed(s)||!writable)return;
+          const a=Math.max(5,Math.floor(t.min/10)*5),b=t.min-a;
+          const other={...t,id:t.id+"-part-"+(s.tasks.length+1),title:t.title+" (продолжение)",min:b};
+          t.min=a;s.tasks.splice(s.tasks.indexOf(t)+1,0,other);
+          fill(s);save(s);render(s);
+        };
+        nextPreview.append(split);
+      }
+    }
+    el("footer-info").textContent="";
+    renderHistory(s);
+  }
+
+  let proofId="";
+  function renderProof(s,u,show){
+    const panel=el("study-proof"), status=el("proof-status");
+    panel.hidden=!u||!!u.practice||dayClosed(s);
+    status.hidden=!u;
+    if(!u){proofId="";return;}
+    const verified=R.satisfied(s,u);
+    status.textContent=u.practice
+      ? "Тренажёр: "+(u.count-u.remaining)+" из "+u.count+" зачтено. Галочки не заменяют решение."
+      : (u.lab?"Практика":("Вопросы: "+(u.count-u.remaining)+" из "+u.count))+
+        (verified?" · сохранена твоя самопроверка.":" · самостоятельный пример ещё нужен.");
+    if(panel.hidden)return;
+    const card=s.tasks.find(t=>inDay(t)&&t.unit===u.id&&t.id.endsWith("-check"))||
+      s.tasks.find(t=>inDay(t)&&t.unit===u.id&&t.id.endsWith("-practice"));
+    const done=s.tasks.some(t=>t.unit===u.id&&t.id.endsWith("-practice")&&["done","archived"].includes(t.status));
+    if(proofId!==u.id)panel.open=false;
+    if(show)panel.open=true;
+    proofId=u.id;
+    el("proof-summary").textContent=verified?"Моя самопроверка":"Проверить навык на новом примере";
+    el("proof-challenge").textContent=u.test;
+    const note=el("proof-note");
+    if(document.activeElement!==note)note.value=card?.proofDraft??s.evidence[u.id]?.note??u.transfer??"";
+    note.disabled=!writable||!card;
+    const ready=!!card&&writable&&done&&(u.complete||u.lab);
+    el("proof-help").textContent=!done?"Сначала выполни и отметь практику дня.":u.remaining?"Сначала закончи вопросы урока.":"Запиши вход и результат. Это твоя оценка, не автоматическая проверка кода. Сохраняется в этом браузере.";
+    el("proof-save").disabled=!ready||!R.validProof(note.value);
+    el("proof-retry").disabled=!writable||!card;
+    note.oninput=()=>{
+      const text=note.value;
+      if(refresh()||dayClosed(s)||!card)return;
+      card.proofDraft=text;card.started=true; save(s);renderFocus(s);
+      el("proof-save").disabled=!writable||!ready||!R.validProof(text);
+      if(!writable)render(s);
+    };
+    el("proof-save").onclick=()=>{
+      const value=note.value.trim();
+      if(refresh()||dayClosed(s)||!ready||!R.validProof(value))return;
+      S.note(s,u,value);delete card.proofDraft;
+      if(card.status==="today"){card.status="done";card.rolled=false;s.doneToday++;}
+      save(s);render(s);
+      if(!panel.hidden)panel.open=false;
+      el("session-start").focus();
+    };
+    el("proof-retry").onclick=()=>{
+      if(refresh()||dayClosed(s)||!card)return;
+      S.assess(s,u.id,false);save(s);render(s);
+      el("proof-help").textContent="Добавлено на ближайший повтор с завтрашнего дня.";
+    };
+  }
+
+  const untouched = s => !s.tasks.some(t=>R.isRoute(t)&&inDay(t)&&(t.status==="done"||t.rolled||t.started));
+  function renderFocus(s){
+    const upcoming=s.tasks.find(t=>R.isRoute(t)&&t.status==="today");
+    const closed=dayClosed(s);
+    const replace=el("replace-session");
+    replace.hidden=replace.disabled=closed||!writable||!upcoming||!untouched(s)||upcoming.focus===s.focus;
+    el("focus-status").textContent=closed?"Следующее занятие появится в новый день.":upcoming
+      ? untouched(s) ? "По умолчанию план выбирает тему сам. Если хочешь учить другое сегодня, выбери раздел и нажми «Заменить сегодняшнее занятие»."
+        : "Сегодняшнее занятие уже начато. Другой раздел появится в следующем занятии."
+      : "Выбор определяет, откуда брать следующее занятие.";
+  }
+
+  function renderHistory(s){
+    const entries=s.tasks.filter(t=>R.legacy(t) || t.status==="archived"&&!t.review);
+    el("history-title").textContent="Прежний план и история отметок ("+entries.length+")";
+    const list=el("history-list");
+    const frag=document.createDocumentFragment();
+    for(const t of entries){
+      const row=document.createElement("li"), label=document.createElement("span");
+      label.className="history-label";
+      label.textContent=t.title+" · "+t.min+" мин"+(["archived","done"].includes(t.status)?" · выполнено":"");
+      row.append(label);
+      if(validLink(t.link))row.append(makeLink(taskHref(t),"Открыть"));
+      if(t.status==="queued"&&R.legacy(t)&&writable&&!dayClosed(s)&&minutesToday(s)+t.min<=s.budget){
+        const b=document.createElement("button"); b.type="button"; b.textContent="Добавить на сегодня";
+        b.addEventListener("click",()=>{
+          if(refresh()||dayClosed(s)||minutesToday(s)+t.min>s.budget)return;
+          t.status="today"; t.rolled=false;
+          save(s); render(s); el("task-"+t.id)?.focus();
+        });
+        row.append(b);
+      }
+      frag.append(row);
+    }
+    if(!entries.length){const e=document.createElement("li");e.textContent="Сохранённые пункты появятся здесь после смены дня.";frag.append(e);}
+    list.replaceChildren(frag);
+  }
+
+  // ── действия ───────────────────────────────────────────────
+  choose.addEventListener("change",()=>{
+    const desired=choose.value;
+    if (refresh()||dayClosed(state)||!R.recognized(desired)) return;
+    state.focus=desired;
+    if(!state.tasks.some(t=>R.isRoute(t)&&inDay(t)))fill(state);
+    save(state);render(state);
+  });
+
+  el("continue-session").addEventListener("click",()=>{
+    if(refresh()||el("continue-session").hidden)return;
+    fill(state,true);save(state);render(state);
+    (el("session-start").hidden?choose:el("session-start")).focus();
+  });
+
+  el("replace-session").addEventListener("click",()=>{
+    if(refresh()||el("replace-session").disabled)return;
+    const today=state.tasks.filter(t=>t.status==="today"&&R.isRoute(t));
+    if(today.every(t=>t.focus===state.focus))return;
+    state.tasks=state.tasks.filter(t=>!today.includes(t));
+    fill(state);save(state);render(state);
+    (el("list").querySelector("input")||choose).focus();
+  });
+
+  el("budget").addEventListener("change", e => {
+    if (refresh() || dayClosed(state)) return;
+    const s = state;
+    s.budget = Number(e.target.value);
+    if(untouched(s))s.tasks=s.tasks.filter(t=>!R.isRoute(t)||t.status!=="today");
+    fill(s);
+    save(s);
+    render(s);
+  });
+
+  el("add-form").addEventListener("submit", e => {
+    e.preventDefault();
+    if (refresh() || dayClosed(state)) return;
+    const title = el("add-title").value.trim();
+    const min = Math.max(5, Math.min(180, Number(el("add-min").value) || 30));
+    if (!title) return;
+    const s = state;
+    const personal=el("add-personal").checked;
+    if(!personal&&untouched(s)&&min<=s.budget-45)s.tasks=s.tasks.filter(t=>!R.isRoute(t)||t.status!=="today");
+    const hasRoom = personal||minutesToday(s)+min+(s.tasks.some(t=>R.isRoute(t)&&inDay(t))?0:45)<=s.budget;
+    s.tasks.unshift({
+      id: "u" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + (s.tasks.length + 1)),
+      title: title,
+      personal,kind: personal?"личное":"своё",
+      min: min,
+      link: "",
+      status: hasRoom ? "today" : "queued",
+      rolled: false
+    });
+    fill(s);
+    el("add-title").value = "";
+    el("add-status").textContent = hasRoom ? "Задача добавлена на сегодня." : "Задача добавлена в очередь.";
+    save(s);
+    render(s);
+  });
+
+  el("close-day").addEventListener("click", () => {
+    if (refresh() || dayClosed(state) || !state.tasks.some(inDay)) return;
+    // Итог дня виден до полуночи. Архивация и перенос происходят только в rollover.
+    const yesterday=new Date();
+    yesterday.setDate(yesterday.getDate()-1);
+    const incomplete=state.tasks.some(t=>t.status==="today"&&!t.personal)||!state.tasks.some(t=>t.video&&t.status==="done");
+    state.streak = incomplete ? 0 : state.lastClosed===todayKey(yesterday) ? state.streak+1 : 1;
+    // Keep unfinished video visible and carry it without a false completion.
+    state.lastClosed = state.date;
+    save(state);
+    render(state);
+  });
+
+  // ── старт ──────────────────────────────────────────────────
+  let state = load();
+  rollover(state);
+  fill(state);
+  save(state);
+  render(state);
+
+  // Не применять действие со старого экрана к другому дню или к уже закрытой вкладке.
+  function refresh() {
+    if (!writable) { render(state); return true; }
+    let changed = false;
+    try {
+      const raw = localStorage.getItem(STORE);
+      observed=raw;
+      if (raw !== observed) {
+        observed=raw;
+        if(raw===null){state=initFresh();fill(state);save(state);}
+        else {
+          const latest=JSON.parse(raw);
+          if (!supported(latest)) throw Error("unsupported");
+          state=S.setup(adopt(latest));
+        }
+        changed = true;
+      }
+    } catch (e) { writable = false; render(state); return true; }
+    if(changed&&document.activeElement===el("proof-note")){
+      const text=el("proof-note").value;
+      const card=state.tasks.find(t=>t.unit===proofId&&inDay(t)&&t.id.endsWith("-check"));
+      if(text.trim()&&card?.proofDraft!==text&&state.evidence[proofId]?.note!==text){
+        storageIssue="План изменился в другой вкладке. Скопируй незаписанный текст самопроверки и обнови страницу.";
+        writable=false;
+      }
+    }
+    if (rollover(state) || changed) {
+      render(state);
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener("storage", e => {
+    if(e.key===STORE||e.key===null)refresh();
+    if(e.key===null||R.sources.has(e.key))returnFromLesson();
+  });
+  function returnFromLesson(){
+    refresh();
+    if(!dayClosed(state)&&writable&&S.sync(state))save(state);
+    render(state);
+  }
+  window.addEventListener("pageshow",returnFromLesson);
+  window.addEventListener("focus",returnFromLesson);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) returnFromLesson(); });
+  setInterval(refresh, 60_000);
+})();
+</script>
+
+<script src="../theme.js"></script>
+</body>
+</html>

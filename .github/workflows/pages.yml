@@ -32,6 +32,15 @@ jobs:
           for f in index.html practice.css practice.js worker.js data.sql; do
             install -m 0644 "release-overlay/sql/block5/$f" "_study/sql/block5/$f"
           done
+          for f in index.html pg/index.html skills/index.html skills/bank.js skills/engine.js skills/skills.js skills/skills.css skills/route-map.js; do
+            install -D -m 0644 "release-overlay/sql/$f" "_study/sql/$f"
+          done
+          for f in index.html route-v1.js; do
+            install -m 0644 "release-overlay/plan/day/$f" "_study/plan/day/$f"
+          done
+          echo 'c26d5461ffca306ca937ee02666eccc3764b4b5d66a2d4e7c530ffc0a9d50aa0  _study/sql/tasks.js' | sha256sum -c -
+          echo 'e4e42900fbbd24e6c1bbd2a0d89b34eb27435609e3c7f57e96e51f7a563072d2  _study/sql/controls-v2.js' | sha256sum -c -
+          echo 'b12a1a6966fa99d859deac52d44da4fea6514c0248b768c268310ce3452c21e1  _study/sql/pg/tasks.js' | sha256sum -c -
           test -s _study/plan/day/index.html
           test -s _study/sql/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa

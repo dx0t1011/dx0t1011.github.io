@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL: приёмы до задач</title><link rel="stylesheet" href="skills.css">
+<script defer src="bank.js"></script><script defer src="skills.js"></script></head><body><main>
+<nav><a id="back" href="../">← В тренажёр</a> · <a href="../../plan/day/">В план дня</a></nav>
+<h1>SQL: приёмы до задач</h1>
+<p>Короткая практика на других данных. Напиши запрос и проверь его на двух наборах. Здесь нет решений основных задач, а их зачёты и черновики не меняются.</p>
+<div id="choose"><label for="block">Блок</label><select id="block"></select><label for="exercise">Приём</label><select id="exercise"></select></div>
+<section><h2 id="title"></h2><p id="why"></p><p id="task"></p>
+<div id="tables" aria-label="Посмотреть данные"></div>
+<label for="sql">Твой запрос</label><textarea id="sql" rows="7" maxlength="12000" spellcheck="false"></textarea>
+<div class="buttons"><button id="run" type="button">Выполнить</button><button id="check" type="button">Проверить на двух наборах</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+<div tabindex="0" id="out" aria-label="Результат запроса"></div>
+</section>
+</main></body></html>

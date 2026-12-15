@@ -146,6 +146,7 @@
 <script src="journal.js?v=2"></script>
 <script src="result-compare.js?v=3"></script>
 <script src="training-progress.js?v=1"></script>
+<script src="skills/route-map.js"></script>
 <script src="theme.js"></script>
 <script src="tasks.js?v=6"></script>
 <script src="controls-v2.js"></script>
@@ -570,6 +571,15 @@
     const prompt = el("p", "prompt");
     prompt.innerHTML = task.prompt;
     body.appendChild(prompt);
+    const skills = window.SQLSkillBridges;
+    for (const bridge of skills?.items(task.id)||[]) {
+      const note = el("p","note");
+      const a = el("a","", "Потренировать отдельно: " + bridge.label);
+      a.href = skills.href("skills/",task.block,bridge.key);
+      note.append(a);
+      body.appendChild(note);
+    }
+
 
     if (task.id === "t8") {
       const step = el("p","note");
@@ -1024,6 +1034,11 @@
         sec.append(archive);
       }
       if (theLesson) group.appendChild(lessonCard(theLesson));
+    const preparation = el("p","note");
+    const prepareLink = el("a","",b.n>=14?"Повторить приёмы до среза":"Мини-практика: приёмы перед задачами");
+    prepareLink.href = window.SQLSkillBridges?.href("skills/",b.n) || "skills/";
+    preparation.append(prepareLink,document.createTextNode(" · Другие примеры, без решений этого блока и без изменения зачётов."));
+    group.append(preparation);
       if (b.n === 5) {
         const guide = el("p","note");
         guide.innerHTML = 'В блоке 5 номера закладок сохранены. Для первого знакомства начни с <a href="#task-b5-t1">№59: итог по дням</a>, затем <a href="#task-t8">№57</a> и <a href="#task-t15">№58</a>.';
