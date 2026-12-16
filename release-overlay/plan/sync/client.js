@@ -87,27 +87,44 @@
     });
     decisions.append(resolve);choiceStamp=stamp;choiceList=null;
   }
+  function syncError(error,stage){
+    const code=String(error?.code||"").replace(/^firestore\//,"");
+    const saved=" Локальный прогресс сохранён.";
+    if(code==="permission-denied")return "Нет доступа для этого аккаунта."+saved+" [доступ]";
+    if(code==="unauthenticated")return "Не удалось подтвердить вход в Google."+saved+" [вход]";
+    if(["unavailable","deadline-exceeded"].includes(code))
+      return "Нет связи с облаком. Попробуй другую сеть или повтори позже."+saved+" ["+code+"]";
+    if(code==="aborted")return "Облачный прогресс изменился во время обмена. Попробуй ещё раз."+saved+" [aborted]";
+    if(error?.name==="QuotaExceededError")return "Браузер не смог сохранить изменения: не хватает места."+saved+" [место]";
+    return "Не удалось синхронизировать."+saved+" ["+stage+(code&&/^[a-z-]{1,35}$/.test(code)?": "+code:"")+"]";
+  }
   async function cycle(manual=false){
     if(working||!authUser||store.getItem(enabled)!=="1"||document.hidden)return;
     if(!navigator.onLine){status.textContent="Нет сети. Изменения сохранены здесь.";return;}
     const user=authUser, gen=generation;
     const current=()=>gen===generation&&user.uid===authUser?.uid&&store.getItem(enabled)==="1";
     working=true;
+    let stage="чтение на устройстве";
     try{
       const baseline=store.getItem(prefix+user.uid);
       const base=baseline?sync.unpack(baseline):new Map();
       const local=sync.capture(store), localText=sync.pack(local);
       const ref=api.doc(db,"users",user.uid,"study","snapshot");
+      stage="связь с облаком";
       const found=await api.runTransaction(db,async tx=>{
+        stage="чтение из облака";
         const snap=await tx.get(ref);
         if(!current())return null;
         const row=snap.exists()?snap.data():null;
         if(row&&row.version!==1)throw Error("Неподдерживаемая версия облачного прогресса.");
+        stage="проверка облачной копии";
         const remote=row?sync.unpack(row.data):new Map();
         const stamp=JSON.stringify([localText,row?.data]);
+        stage="объединение";
         const {result,conflicts}=sync.merge(local,remote,base,choiceStamp===stamp&&choiceList?(_,i)=>choiceList[i]:undefined);
         if(conflicts.length&&!(choiceStamp===stamp&&choiceList?.length===conflicts.length))return {stamp,conflicts};
         const data=sync.pack(result);
+        stage=data!==row?.data?"запись в облако":"подтверждение облака";
         if(data!==row?.data)tx.set(ref,{version:1,data});
         return {result,data,changed:data!==localText};
       });
@@ -117,6 +134,7 @@
         status.textContent="Изменения с другого устройства готовы. Закончи ввод, чтобы применить.";
         return;
       }
+      stage="запись на устройстве";
       if(!sync.apply(store,found.result,local))return;
       store.setItem(prefix+user.uid,found.data);
       decisions.replaceChildren();choiceStamp=null;choiceList=null;
@@ -130,8 +148,7 @@
         }
       }
     }catch(e){
-      status.textContent=e.code==="permission-denied"?"Нет доступа для этого аккаунта. Локальный прогресс сохранён.":
-        "Не удалось синхронизировать. Локальный прогресс сохранён.";
+      if(current())status.textContent=syncError(e,stage);
     }finally{working=false;}
   }
   function soon(e){
