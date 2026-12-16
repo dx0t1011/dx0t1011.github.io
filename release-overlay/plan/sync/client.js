@@ -107,8 +107,12 @@
     let stage="чтение на устройстве";
     try{
       const baseline=store.getItem(prefix+user.uid);
-      const base=baseline?sync.unpack(baseline):new Map();
-      const local=sync.capture(store), localText=sync.pack(local);
+      // The baseline is only a comparison cache; never clear study data when it is old.
+      let base=new Map();
+      if(baseline)try{base=sync.unpack(baseline);}catch{}
+      const {records:local,blocked}=sync.inspectLocal(store);
+      stage="размер локальной копии";
+      const localText=sync.pack(local);
       const ref=api.doc(db,"users",user.uid,"study","snapshot");
       stage="связь с облаком";
       const found=await api.runTransaction(db,async tx=>{
@@ -123,10 +127,13 @@
         stage="объединение";
         const {result,conflicts}=sync.merge(local,remote,base,choiceStamp===stamp&&choiceList?(_,i)=>choiceList[i]:undefined);
         if(conflicts.length&&!(choiceStamp===stamp&&choiceList?.length===conflicts.length))return {stamp,conflicts};
+        // Preserve the cloud copy of any section this device cannot read.
         const data=sync.pack(result);
+        const here=new Map([...result].filter(([key])=>!blocked.has(key)));
+
         stage=data!==row?.data?"запись в облако":"подтверждение облака";
         if(data!==row?.data)tx.set(ref,{version:1,data});
-        return {result,data,changed:data!==localText};
+        return {here,nextBase:sync.pack(here),changed:sync.pack(here)!==localText};
       });
       if(!found||!current())return;
       if(found.conflicts){showConflicts(found.conflicts,found.stamp);status.textContent="Нужно выбрать версии.";return;}
@@ -135,10 +142,12 @@
         return;
       }
       stage="запись на устройстве";
-      if(!sync.apply(store,found.result,local))return;
-      store.setItem(prefix+user.uid,found.data);
+      if(!sync.apply(store,found.here,local,blocked))return;
+      store.setItem(prefix+user.uid,found.nextBase);
       decisions.replaceChildren();choiceStamp=null;choiceList=null;
-      status.textContent="Синхронизировано · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+      status.textContent=blocked.size
+        ?"Синхронизировано частично. Не удалось прочитать на этом устройстве: "+[...blocked.values()].join(", ")+". Эти разделы оставлены без изменений."
+        :"Синхронизировано · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
       if(found.changed&&!location.pathname.includes("/progress")){
         if(!touched&&Date.now()-booted<3000){location.reload();return;}
         status.textContent+=". Обнови страницу, чтобы увидеть изменения с другого устройства.";

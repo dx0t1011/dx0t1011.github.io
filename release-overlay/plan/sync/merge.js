@@ -272,9 +272,22 @@
     return {...safe,notes:local.notes, ...(local.worksheet?{worksheet:local.worksheet}:{}),...(local.evidence?{evidence:local.evidence}:{})};
   }
   const eq=(a,b)=>a===undefined||b===undefined?a===b:equal(a,b);
-  function capture(storage){
+  function inspectLocal(storage){
+    const records=new Map(), blocked=new Map();
+    for(const k of keys){
+      const raw=storage.getItem(k);
+      if(raw===null)continue;
+      let decoded;
+      try{decoded=decode(k,raw,"Локальный прогресс");}
+      catch{blocked.set(k,KEY_LABELS.get(k));continue;}
+      records.set(k,project(k,decoded));
+    }
+    return {records,blocked};
+  }
+  function capture(storage,blocked=new Map()){
     const out=new Map();
     for(const k of keys){
+      if(blocked.has(k))continue;
       const raw=storage.getItem(k);
       if(raw===null)continue;
       out.set(k,project(k,decode(k,raw,"Локальный прогресс")));
@@ -339,12 +352,12 @@
     }
     return {result,conflicts};
   }
-  function apply(storage,map,expected){
-    const actual=capture(storage);
+  function apply(storage,map,expected,blocked=new Map()){
+    const actual=capture(storage,blocked);
     if(!keys.every(k=>eq(actual.get(k),expected.get(k))))return false;
     const changes=[];
     for(const [k,v] of map){
-      if(eq(v,actual.get(k)))continue;
+      if(blocked.has(k)||eq(v,actual.get(k)))continue;
       const old=storage.getItem(k), before=old===null?null:decode(k,old,"Локальный прогресс");
       const next=JSON.stringify(restore(k,v,before));
       decode(k,next,"Проверка результата");
@@ -364,5 +377,5 @@
     }
     return true;
   }
-  globalThis.StudySyncMerge=Object.freeze({keys,capture,pack,unpack,merge,apply,eq});
+  globalThis.StudySyncMerge=Object.freeze({keys,inspectLocal,capture,pack,unpack,merge,apply,eq});
 })();
