@@ -12,8 +12,10 @@
   const enable=button("Подключить Google",()=>start(true));
   const stop=button("Отключить на этом устройстве",disconnect);stop.hidden=true;
   const now=button("Синхронизировать сейчас",()=>cycle(true));now.hidden=true;
-  const decisions=make("div","");
-  box.append(title,status,enable,stop,now,decisions);
+  const decisions=make("div",""), repair=make("div","");
+  const planKey="study-plan-v1", archivePrefix="daily-plan-archive-v1-";
+  const onPlanner=/^\/plan\/day(?:\/index\.html)?\/?$/.test(location.pathname);
+  box.append(title,status,enable,stop,now,decisions,repair);
   (document.querySelector("#study-settings")||document.querySelector("header")||document.body.firstElementChild).after(box);
 
   let auth,api,db,authAPI,authUser,working=false,timer,choiceStamp,choiceList;
@@ -63,7 +65,7 @@
   }
   async function disconnect(){
     generation++;clearInterval(timer);clearTimeout(debounce);store.removeItem(enabled);
-    decisions.replaceChildren();choiceStamp=null;choiceList=null;
+    decisions.replaceChildren();repair.replaceChildren();choiceStamp=null;choiceList=null;
     try{if(auth)await authAPI.signOut(auth);}catch{}
     status.textContent="Синхронизация выключена. Местный прогресс сохранён.";
     show();
@@ -98,6 +100,61 @@
     if(error?.name==="QuotaExceededError")return "Браузер не смог сохранить изменения: не хватает места."+saved+" [место]";
     return "Не удалось синхронизировать."+saved+" ["+stage+(code&&/^[a-z-]{1,35}$/.test(code)?": "+code:"")+"]";
   }
+  function savedCopies(){
+    if(!onPlanner)return [];
+    const result=[];
+    for(let i=0;i<store.length;i++){
+      const key=store.key(i); if(key?.startsWith(archivePrefix))result.push(key);
+    }
+    return result.sort().reverse();
+  }
+  function showRepair(cloud=null,raw=null){
+    repair.replaceChildren();
+    if(!onPlanner)return;
+    const copies=savedCopies();
+    if(copies.length){
+      const backup=make("details","");
+      backup.append(make("summary","Резервные копии прежнего плана на этом устройстве"));
+      for(const key of copies)backup.append(button("Скачать копию от "+new Date(Number(key.slice(archivePrefix.length).split("-")[0])).toLocaleString("ru-RU"),()=>{
+        const saved=store.getItem(key); if(saved===null)return;
+        const url=URL.createObjectURL(new Blob([saved],{type:"text/plain;charset=utf-8"}));
+        const link=make("a","");link.href=url;link.download="plan-before-recovery-"+key.slice(archivePrefix.length)+".txt";
+        link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }));
+      repair.append(backup);
+    }
+    if(!cloud||raw===null)return;
+    const next=cloud.tasks.find(t=>t.status==="today");
+    const detail=make("details","");
+    detail.append(make("summary","Восстановить план из облака"),
+      make("p","В облаке: "+cloud.date+(next?" · "+next.title:"")+". Прежняя локальная копия останется доступна для скачивания. Другие разделы не изменятся."),
+      button("Сохранить прежнюю копию и открыть план из облака",()=>restorePlan(raw,cloud)));
+    repair.append(detail);
+  }
+  async function restorePlan(old,preview){
+    if(working||!authUser||store.getItem(enabled)!=="1")return;
+    if(store.getItem(planKey)!==old){status.textContent="Локальный план изменился. Нажми «Синхронизировать сейчас».";return;}
+    const user=authUser, gen=generation;
+    working=true;
+    try{
+      const ref=api.doc(db,"users",user.uid,"study","snapshot");
+      const snap=await api.runTransaction(db,tx=>tx.get(ref));
+      if(generation!==gen||authUser?.uid!==user.uid||store.getItem(enabled)!=="1")return;
+      const row=snap.exists()?snap.data():null;
+      const cloud=row?.version===1?sync.unpack(row.data).get(planKey):null;
+      if(!cloud||!sync.eq(cloud,preview)||store.getItem(planKey)!==old){
+        status.textContent="План изменился. Нажми «Синхронизировать сейчас», чтобы проверить актуальную копию.";
+        showRepair();return;
+      }
+      const key=archivePrefix+Date.now()+"-"+crypto.randomUUID();
+      store.setItem(key,old);
+      if(store.getItem(key)!==old||store.getItem(planKey)!==old)
+        throw Error("local changed before recovery");
+      store.setItem(planKey,JSON.stringify(cloud));
+      location.reload();
+    }catch(error){status.textContent=syncError(error,"восстановление плана");}
+    finally{working=false;}
+  }
   async function cycle(manual=false){
     if(working||!authUser||store.getItem(enabled)!=="1"||document.hidden)return;
     if(!navigator.onLine){status.textContent="Нет сети. Изменения сохранены здесь.";return;}
@@ -111,6 +168,7 @@
       let base=new Map();
       if(baseline)try{base=sync.unpack(baseline);}catch{}
       const {records:local,blocked}=sync.inspectLocal(store);
+      const oldPlan=blocked.has(planKey)?store.getItem(planKey):null;
       stage="размер локальной копии";
       const localText=sync.pack(local);
       const ref=api.doc(db,"users",user.uid,"study","snapshot");
@@ -133,7 +191,7 @@
 
         stage=data!==row?.data?"запись в облако":"подтверждение облака";
         if(data!==row?.data)tx.set(ref,{version:1,data});
-        return {here,nextBase:sync.pack(here),changed:sync.pack(here)!==localText};
+        return {here,nextBase:sync.pack(here),changed:sync.pack(here)!==localText,cloudPlan:oldPlan===null?null:remote.get(planKey)};
       });
       if(!found||!current())return;
       if(found.conflicts){showConflicts(found.conflicts,found.stamp);status.textContent="Нужно выбрать версии.";return;}
@@ -148,6 +206,7 @@
       status.textContent=blocked.size
         ?"Синхронизировано частично. Не удалось прочитать на этом устройстве: "+[...blocked.values()].join(", ")+". Эти разделы оставлены без изменений."
         :"Синхронизировано · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+      showRepair(found.cloudPlan,oldPlan);
       if(found.changed&&!location.pathname.includes("/progress")){
         if(!touched&&Date.now()-booted<3000){location.reload();return;}
         status.textContent+=". Обнови страницу, чтобы увидеть изменения с другого устройства.";
@@ -175,5 +234,6 @@
   window.addEventListener("pageshow",()=>cycle());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)cycle();});
   show();
+  try{showRepair();}catch{}
   if(store.getItem(enabled)==="1")start(false);
 })();
