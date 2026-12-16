@@ -930,7 +930,6 @@
     let changed = false;
     try {
       const raw = localStorage.getItem(STORE);
-      observed=raw;
       if (raw !== observed) {
         observed=raw;
         if(raw===null){state=initFresh();fill(state);save(state);}
