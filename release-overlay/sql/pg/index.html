@@ -836,5 +836,8 @@ boot().catch(err => {
   root.appendChild(msg("Не удалось загрузить Postgres: " + String(err.message || err), "err"));
 });
 </script>
+<script defer src="/plan/sync/config.js"></script>
+<script defer src="/plan/sync/merge.js"></script>
+<script defer src="/plan/sync/client.js"></script>
 </body>
 </html>

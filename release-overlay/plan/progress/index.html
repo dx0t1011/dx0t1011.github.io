@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Копия прогресса · Учебный сайт</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
+  <link rel="stylesheet" href="../theme.css"><link rel="stylesheet" href="../python/study.css?v=5">
+  <style>
+    .workspace {max-width: 58rem;overflow-wrap:anywhere}
+    .hero h1 {font-size:clamp(2rem,6vw,3.8rem)}
+    ul {list-style:none; padding:0}
+    li {padding-block:.8rem;border-bottom:1px solid var(--line)}
+    li:last-child {border:0}
+    input, select, #local-copies button {font:inherit;max-width:100%;padding:.5rem .65rem;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:.7rem;min-height:44px}
+    select {display:block;width:100%}
+    input[type=file] {display:block;width:100%;margin:.35rem 0 .8rem}
+    fieldset {min-inline-size:0;margin:1rem 0 .35rem;border:1px solid var(--line);border-radius:.8rem;padding:.7rem}
+    legend {font-weight:bold;max-width:100%;padding-inline:.3rem}
+    pre {white-space:pre-wrap;overflow:auto;max-height:10rem;overflow-wrap:anywhere;background:var(--surface-2);padding:.7rem;margin:.3rem 0 .8rem}
+    #local-copies button {margin:.15rem .4rem .4rem 0}
+    #archive>summary {font-weight:700;font-size:1.15rem}
+    [role=status]:not(:empty) {padding:.8rem 0;font-weight:600}
+  </style>
+  <script defer src="../theme.js"></script><script defer src="backup.js?v=2"></script>
+</head>
+<body><div class="workspace">
+  <nav class="nav"><a href="../day/">В план дня</a><a href="../#plan">Все модули</a><button id="theme-toggle" type="button">Сменить тему</button></nav>
+  <header class="hero"><p class="kicker">Между браузерами и устройствами</p><h1>Копия прогресса</h1>
+    <p>План, ответы, запросы и заметки остаются в этом браузере. Чтобы продолжить на другом устройстве, скачай файл здесь и открой его там. Не отправляй его вместо сводки: в нём могут быть личные данные.</p>
+  </header>
+  <main>
+    <section class="card panel"><h2>Сохранить копию</h2>
+      <p>Открой эту страницу в профиле, где учился. Сохраняется текущий прогресс, без старых страховочных копий. Файл JSON не отправляется на сервер.</p>
+      <button type="button" class="primary" id="backup-export">Скачать резервную копию</button>
+      <p id="export-status" role="status"></p>
+    </section>
+    <section class="card panel"><h2>Проверить и восстановить</h2>
+      <p>Закрой другие учебные вкладки. Выбери свою копию и проверь список. Независимые записи объединятся, пустой автоплан уступит место твоему дню. Если есть разные варианты одного ответа или два начатых дня, выбери активную версию.</p>
+      <p>Перед записью браузер сохранит обе исходные версии в архиве ниже. Пока ты не подтвердишь, ничего не изменится.</p>
+      <label for="backup-file">Копия прогресса (.json, до 16 МБ)</label>
+      <input type="file" accept=".json,application/json" id="backup-file">
+      <p role="status" id="import-status"></p>
+      <ul id="preview-list"></ul>
+      <button type="button" class="primary" id="backup-restore" disabled>Подтвердить восстановление</button>
+    </section>
+    <details class="card panel" id="archive"><summary>Архив объединений в этом браузере</summary>
+      <p>«До объединения» содержит прежние записи изменённых разделов, «Из файла» — исходный импорт. Для просмотра в исходном виде восстанови копию в пустом профиле. При очистке данных сайта архив тоже удалится.</p>
+      <ul id="local-copies"></ul>
+    </details>
+    <noscript><p>Для чтения резервной копии нужен JavaScript.</p></noscript>
+  </main>
+</div><script defer src="/plan/sync/config.js"></script>
+<script defer src="/plan/sync/merge.js"></script>
+<script defer src="/plan/sync/client.js"></script>
+</body>
+</html>
