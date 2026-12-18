@@ -81,9 +81,7 @@
         const at=path+"?day=1&queue="+queue;
         const step=at+"#task-"+(missing[0]||checks[0]).id;
         const link=checkpoint?step:at+"#lesson-"+block.n;
-        const bridgeSource=window.SQLSkillBridges;
-        const bridges=checkpoint||!bridgeSource?[]:[...new Map(missing.flatMap(t=>bridgeSource.items(t.id)).map(x=>[x.key,x])).values()];
-        const prepare=bridges.length?bridges.map(x=>["Мини-практика · "+x.label,bridgeSource.href("../../sql/skills/",block.n,x.key)]):i===0&&bridgeSource&&!checkpoint?[["Мини-практика блока",bridgeSource.href("../../sql/skills/",block.n)]]:[];
+        const prepare=[];
         const neutral=modules.find(m=>m.id==="F01").ls[2].video;
         const explanation=block.n===5&&i===0?"Дай имя одному промежуточному результату. Проверь, что обозначает одна строка. Сначала простой пример, затем №59, №57 и №58. Если уже есть черновик, начни с него.":null;
         const goal=checkpoint?"Пройди срез без разбора: предскажи число строк и колонки. Разбор только после последнего задания всего среза.":explanation || "Тема: "+block.know+".";

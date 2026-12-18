@@ -8,6 +8,10 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
 <link rel="preload" href="../fonts/manrope-lat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../theme.css?v=4">
+<style>
+.task.skill-task { border-left: 3px solid var(--accent); }
+.task.skill-task .meta > span:first-child { color: var(--accent); }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -75,7 +79,7 @@
 <script src="../journal.js?v=2"></script>
 <script src="../result-compare.js?v=3"></script>
 <script src="../training-progress.js?v=1"></script>
-<script src="../skills/route-map.js"></script>
+<script src="../skills-inline.js?v=1"></script>
 <script src="../theme.js"></script>
 <script src="tasks.js?v=6"></script>
 <script type="module">
@@ -83,6 +87,9 @@ import { PGlite } from './vendor/index.js';
 
 const STORE = "sql-training-pg-v1";
 const { seed, tasks, lessons, blocks } = window.PG_TRAINING;
+const inlineSkills = window.SQLInlineSkills;
+const skillTasks = inlineSkills ? inlineSkills.forEngine("pg") : [];
+if (inlineSkills) inlineSkills.enrichLessons(lessons);
 const TABLE_ORDER = ["pharmacy", "sale"];
 
 let db = null;
@@ -164,11 +171,15 @@ function serialized(action) {
   return result;
 }
 
-async function ensureClean() {
+async function ensureClean(task, variant = false) {
   await db.exec("ROLLBACK;");
   await db.exec("DISCARD ALL;");
   await db.exec("SET TIME ZONE 'UTC'; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;");
-  await db.exec(seed);
+  if (task && task.skill && inlineSkills) {
+    await db.exec(inlineSkills.pgSchema + inlineSkills.pgSets[variant ? 1 : 0]);
+  } else {
+    await db.exec(seed);
+  }
 }
 async function sandbox() {
   if (!sandboxDb) {
@@ -182,13 +193,13 @@ async function snapshots() {
   return Promise.all(TABLE_ORDER.map(name => execRows("SELECT * FROM " + name + " ORDER BY id")));
 }
 async function attempt(sql, task, variant = false, verifyWrites = false) {
-  await ensureClean();
-  if (variant) await db.exec(task.variant);
+  await ensureClean(task, variant);
+  if (variant && task && !task.skill && task.variant) await db.exec(task.variant);
   const result = await execRows(sql);
-  if (verifyWrites && task.scratch) {
+  if (verifyWrites && task && task.scratch && !task.skill) {
     const actualState = await snapshots();
-    await ensureClean();
-    if (variant) await db.exec(task.variant);
+    await ensureClean(task, variant);
+    if (variant && task.variant) await db.exec(task.variant);
     await execRows(task.ref);
     const correctState = await snapshots();
     if (!actualState.every((table,i) => table && sameRows(table.values, correctState[i].values, true))) {
@@ -408,17 +419,17 @@ function markPassed(task, card, badge) {
 
 function taskCard(task, index) {
   const kind = taskKind(task);
-  const card = el("article", "task" + (state.passed[task.id] ? " is-passed" : ""));
+  const card = el("article", "task" + (task.skill ? " skill-task" : "") + (state.passed[task.id] ? " is-passed" : ""));
   card.id = "task-" + task.id;
   card.dataset.search = taskSummary(task);
-  card.dataset.num = String(index + 1);
+  if (!task.skill) card.dataset.num = String(index + 1);
 
   const shell = document.createElement("details");
   shell.className = "shell";
   shell.open = !state.passed[task.id];
   const summary = el("summary", "task-summary");
   const meta = el("div", "meta");
-  meta.append(el("span", "", "задача " + (index + 1)), el("span", "", "блок " + task.block));
+  meta.append(el("span", "", task.skill ? "приём · подготовка" : "задача " + (index + 1)), el("span", "", "блок " + task.block));
   const badge = el("span", "badge", "решено");
   badge.hidden = !state.passed[task.id];
   meta.append(badge);
@@ -430,17 +441,6 @@ function taskCard(task, index) {
   const prompt = el("p", "prompt");
   prompt.innerHTML = task.prompt;
   body.appendChild(prompt);
-    const skills = window.SQLSkillBridges;
-    const bridgeItems = skills?.items(task.id) || [];
-    if (bridgeItems.length) {
-      const bridgeRow = el("div", "row");
-      for (const bridge of bridgeItems) {
-        const a = el("a", "navlink", "Потренировать отдельно: " + bridge.label);
-        a.href = skills.href("../skills/", task.block, bridge.key);
-        bridgeRow.appendChild(a);
-      }
-      body.appendChild(bridgeRow);
-    }
 
   if (task.hint) {
     const hintBox = document.createElement("details");
@@ -451,7 +451,7 @@ function taskCard(task, index) {
     hintBox.appendChild(hintBody);
     body.appendChild(hintBox);
   }
-  const used = tablesUsedBy(task.ref || "");
+  const used = task.skill ? (task.tables || []) : tablesUsedBy(task.ref || "");
   if (used.length) body.appendChild(taskData(used));
 
   const det = document.createElement("details");
@@ -534,7 +534,15 @@ function taskCard(task, index) {
     checkBtn.addEventListener("click", locked(async () => {
       clear(out);
       progress.draft(task.id, ta.value);
-      if (kind === "error") {
+      if (task.skill && inlineSkills && !inlineSkills.usesPattern(task, ta.value)) {
+        const fail = "Попробуй именно приём из названия карточки. Можешь сначала посмотреть вывод кнопкой «Выполнить».";
+        out.appendChild(msg(fail, "err"));
+        offerJournal(task, fail, out);
+        return;
+      }
+      if (kind === "error" || kind === "pg-null") {
+        const targetTable = kind === "pg-null" ? "study_pg_checks" : "pharmacy";
+        const targetCol = kind === "pg-null" ? "label" : "name";
         try {
           await runQuery(ta.value, task);
           const fail = "Запрос выполнился без ошибки, а должен упасть.";
@@ -542,7 +550,7 @@ function taskCard(task, index) {
           offerJournal(task, fail, out);
         } catch (e) {
           const text = String(e.message || e);
-          if (e.code === "23502" && e.table === "pharmacy" && e.column === "name") {
+          if (e.code === "23502" && e.table === targetTable && e.column === targetCol) {
             markPassed(task, card, badge);
             out.appendChild(msg("Верно. Сообщение: " + text, "ok"));
             noteReview(task, out);
@@ -561,10 +569,12 @@ function taskCard(task, index) {
         const failure = await serialized(async () => {
           res = await attempt(sql, task, false, true);
           const difference = diagnose(res, want, task);
-          if (difference || !task.variant) return difference;
+          if (difference || (!task.variant && !task.skill)) return difference;
           const second = await attempt(task.ref, task, true);
           const actual = await attempt(sql, task, true, true);
-          if (!diagnose(actual,second,task)) return "";
+          const secondDiff = diagnose(actual, second, task);
+          if (!secondDiff) return "";
+          if (task.skill) return "На исходных данных верно. На другом наборе: " + secondDiff;
           return task.id === "p2"
             ? "На первом наборе верно. Проверь вставку, если совпадения по имени нет."
             : "На первом наборе верно. Проверь границу суток при смене часового пояса сеанса.";
@@ -582,7 +592,7 @@ function taskCard(task, index) {
         return;
       }
       markPassed(task, card, badge);
-      out.appendChild(msg("Верно. Строк: " + res.values.length + ".", "ok"));
+      out.appendChild(msg(task.skill || task.variant ? "Верно на двух наборах данных." : "Верно. Строк: " + res.values.length + ".", "ok"));
       out.appendChild(tableNode(res));
       noteReview(task, out);
     }));
@@ -696,12 +706,13 @@ function render() {
     if (b.note) sec.appendChild(el("p", "block-note", b.note));
     group.appendChild(sec);
     if (theLesson) group.appendChild(lessonCard(theLesson));
-    const preparation = el("p","note");
-    const prepareLink = el("a","",b.n>=14?"Повторить приёмы до среза":"Мини-практика: приёмы перед задачами");
-    prepareLink.href = window.SQLSkillBridges?.href("../skills/",b.n) || "../skills/";
-    preparation.append(prepareLink,document.createTextNode(" · Другие примеры, без решений этого блока и без изменения зачётов."));
-    group.append(preparation);
-    list.forEach(t => group.appendChild(taskCard(t, seq++)));
+    const skillMap = inlineSkills ? inlineSkills.byBlockBefore("pg", b.n) : null;
+    list.forEach(t => {
+      if (skillMap && skillMap.has(t.id)) {
+        skillMap.get(t.id).forEach(st => group.appendChild(taskCard(st, -1)));
+      }
+      group.appendChild(taskCard(t, seq++));
+    });
     frag.appendChild(group);
   });
   clear(root);
@@ -794,6 +805,24 @@ async function boot() {
   for (const t of TABLE_ORDER) {
     const res = await db.exec("SELECT * FROM " + t);
     schemaData[t] = toRes(res) || { columns: [], values: [] };
+  }
+  if (inlineSkills) {
+    await ensureClean({ skill: true }, false);
+    for (const t of inlineSkills.pgTables) {
+      const res = await db.exec("SELECT * FROM " + t);
+      schemaData[t] = toRes(res) || { columns: [], values: [] };
+    }
+    for (const t of skillTasks) {
+      if (!t.ref || t.kind === "pg-null") continue;
+      try {
+        await ensureClean(t, false);
+        expected[t.id] = (await execRows(t.ref)) || { columns: [], values: [] };
+      } catch (e) {
+        console.error("skill expected failed", t.id, e);
+        expected[t.id] = { columns: [], values: [] };
+      }
+    }
+    await ensureClean();
   }
 
   const dataRoot = document.getElementById("data-root");

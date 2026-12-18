@@ -8,6 +8,10 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("trainer-theme")||"light"}catch(e){}</script>
 <link rel="preload" href="fonts/manrope-lat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css?v=4">
+<style>
+.task.skill-task { border-left: 3px solid var(--accent); }
+.task.skill-task .meta > span:first-child { color: var(--accent); }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -146,7 +150,7 @@
 <script src="journal.js?v=2"></script>
 <script src="result-compare.js?v=3"></script>
 <script src="training-progress.js?v=1"></script>
-<script src="skills/route-map.js"></script>
+<script src="skills-inline.js?v=1"></script>
 <script src="theme.js"></script>
 <script src="tasks.js?v=6"></script>
 <script src="controls-v2.js"></script>
@@ -157,6 +161,9 @@
   const STORE = "sql-training-progress-v2";
   const LEGACY_STORE = "sql-training-progress-v1";
   const { seed, tasks, lessons, blocks, controls } = window.SQL_TRAINING;
+  const inlineSkills = window.SQLInlineSkills;
+  const skillTasks = inlineSkills ? inlineSkills.forEngine("sqlite") : [];
+  if (inlineSkills) inlineSkills.enrichLessons(lessons);
 
   let SQL = null;
   let db = null;
@@ -221,6 +228,11 @@
   // ── база ───────────────────────────────────────────────────
   function newDb(task, extra = false) {
     const d = new SQL.Database();
+    if (task && task.skill && inlineSkills) {
+      d.run("PRAGMA foreign_keys = ON");
+      d.run(inlineSkills.sqliteSchema + inlineSkills.sqliteSets[extra ? 1 : 0]);
+      return d;
+    }
     const fixture = task && task.control ? controls.fixtures[task.block] : null;
     d.run(fixture ? fixture.seed : seed);
     if (fixture && extra) d.run(fixture.extra);
@@ -247,8 +259,13 @@
     const d = newDb(task, extra);
     try {
       const log = [];
-      const result = runOn(d, query, task.scratch && !task.control ? log : null);
-      if (result && task.scratch && !task.control) result.changes = inspectChanges(d, task, log);
+      const result = runOn(d, query, task.scratch && !task.control && !task.skill ? log : null);
+      if (result && task.scratch && !task.control && !task.skill) result.changes = inspectChanges(d, task, log);
+      if (task.skill && task.extra && inlineSkills) {
+        const intact = inlineSkills.checkSqliteSideEffect(task.extra, q => runOn(d, q));
+        if (result) result.sideEffectOk = intact;
+        else return { columns: [], values: [], sideEffectOk: intact };
+      }
       return result;
     } finally { d.close(); }
   }
@@ -543,10 +560,10 @@
   function taskCard(task, index) {
     const kind = taskKind(task);
     const card = document.createElement("article");
-    card.className = "task" + (state.passed[task.id] ? " is-passed" : "");
+    card.className = "task" + (task.skill ? " skill-task" : "") + (state.passed[task.id] ? " is-passed" : "");
     card.id = "task-" + task.id;
     card.dataset.search = taskSummary(task);
-    card.dataset.num = String(index + 1);
+    if (!task.skill) card.dataset.num = String(index + 1);
 
     const shell = document.createElement("details");
     shell.className = "shell";
@@ -554,7 +571,7 @@
 
     const summary = el("summary", "task-summary");
     const meta = el("div", "meta");
-    meta.append(el("span", "", "задача " + (index + 1)));
+    meta.append(el("span", "", task.skill ? "приём · подготовка" : "задача " + (index + 1)));
     meta.append(el("span", "", "блок " + task.block));
     const badge = el("span", "badge", "решено");
     badge.hidden = !state.passed[task.id];
@@ -571,18 +588,6 @@
     const prompt = el("p", "prompt");
     prompt.innerHTML = task.prompt;
     body.appendChild(prompt);
-    const skills = window.SQLSkillBridges;
-    const bridgeItems = skills?.items(task.id) || [];
-    if (bridgeItems.length) {
-      const bridgeRow = el("div", "row");
-      for (const bridge of bridgeItems) {
-        const a = el("a", "navlink", "Потренировать отдельно: " + bridge.label);
-        a.href = skills.href("skills/", task.block, bridge.key);
-        bridgeRow.appendChild(a);
-      }
-      body.appendChild(bridgeRow);
-    }
-
 
     if (task.id === "t8") {
       const step = el("p","note");
@@ -599,7 +604,9 @@
       body.appendChild(hintBox);
     }
 
-    if (task.control) {
+    if (task.skill) {
+      if (task.tables && task.tables.length) body.appendChild(taskData(task.tables));
+    } else if (task.control) {
       const data = el("details", "hint-toggle");
       data.append(el("summary", "", "Условия и исходные таблицы среза"),
         el("p", "note", controls.fixtures[task.block].note), taskData(controls.fixtures[task.block].tables));
@@ -724,25 +731,33 @@
         if (table) out.appendChild(tableNode(table));
         offerJournal(task,text,out);
       }
+      if (task.skill && inlineSkills && !inlineSkills.usesPattern(task, value)) {
+        return reject("Попробуй именно приём из названия карточки. Можешь сначала посмотреть вывод кнопкой «Выполнить».");
+      }
       const want = expected[task.id];
       let res;
       try { res = runQuery(value, task); }
       catch (e) { return reject(String(e.message || e)); }
       const reason = diagnose(res,want,task);
       if (reason) return reject(reason,res);
-      if (task.scratch && !task.control && res.changes !== want.changes)
+      if (task.skill && task.extra && res.sideEffectOk === false)
+        return reject("Результат совпал, но ограничение или представление не выдержало дополнительную проверку.");
+      if (task.scratch && !task.control && !task.skill && res.changes !== want.changes)
         return reject("Результат совпал, но структура базы отличается. Проверь объекты, колонки, ключи и связи из условия.");
-      if (task.control || task.variant) {
+      if (task.control || task.variant || task.skill) {
         let other;
         try { other = runQuery(task.ref,task,true); }
         catch (e) { out.appendChild(msg("Второй набор сейчас недоступен. Зачёт не изменён.", "err")); return; }
         try {
-          const reason = diagnose(runQuery(value, task, true),other,task);
+          const secondRes = runQuery(value, task, true);
+          const reason = diagnose(secondRes,other,task);
           if (reason) return reject("На исходных данных верно. На другом наборе: " + reason);
+          if (task.skill && task.extra && secondRes.sideEffectOk === false)
+            return reject("На исходных данных верно, но на другом наборе ограничение или представление не сработало.");
         } catch (e) { return reject("На другом наборе с той же схемой запрос не выполнился."); }
       }
       markPassed();
-      const passed = task.control || task.variant ? "Верно на двух наборах данных." : "Верно. Строк: " + res.values.length + ".";
+      const passed = task.control || task.variant || task.skill ? "Верно на двух наборах данных." : "Верно. Строк: " + res.values.length + ".";
       out.appendChild(msg(passed, "ok"));
       if (!task.control) out.appendChild(tableNode(res));
       noteReview(task, out);
@@ -1037,11 +1052,6 @@
         sec.append(archive);
       }
       if (theLesson) group.appendChild(lessonCard(theLesson));
-    const preparation = el("p","note");
-    const prepareLink = el("a","",b.n>=14?"Повторить приёмы до среза":"Мини-практика: приёмы перед задачами");
-    prepareLink.href = window.SQLSkillBridges?.href("skills/",b.n) || "skills/";
-    preparation.append(prepareLink,document.createTextNode(" · Другие примеры, без решений этого блока и без изменения зачётов."));
-    group.append(preparation);
       if (b.n === 5) {
         const guide = el("p","note");
         guide.innerHTML = 'В блоке 5 номера закладок сохранены. Для первого знакомства начни с <a href="#task-b5-t1">№59: итог по дням</a>, затем <a href="#task-t8">№57</a> и <a href="#task-t15">№58</a>.';
@@ -1052,7 +1062,13 @@
         transfer.append(transferLink, document.createTextNode(" · необязательная практика на новых данных. Черновики и зачёты здесь не меняются."));
         group.append(transfer);
       }
-      list.forEach(t => group.appendChild(taskCard(t, seq++)));
+      const skillMap = inlineSkills ? inlineSkills.byBlockBefore("sqlite", b.n) : null;
+      list.forEach(t => {
+        if (skillMap && skillMap.has(t.id)) {
+          skillMap.get(t.id).forEach(st => group.appendChild(taskCard(st, -1)));
+        }
+        group.appendChild(taskCard(t, seq++));
+      });
       frag.appendChild(group);
     });
 
@@ -1192,6 +1208,25 @@
         const res = db.exec("SELECT * FROM " + t);
         schemaData[t] = res.length ? res[res.length - 1] : { columns: [], values: [] };
       });
+      if (inlineSkills) {
+        const skillDb = new SQL.Database();
+        try {
+          skillDb.run("PRAGMA foreign_keys = ON");
+          skillDb.run(inlineSkills.sqliteSchema + inlineSkills.sqliteSets[0]);
+          inlineSkills.sqliteTables.forEach(t => {
+            const res = skillDb.exec("SELECT * FROM " + t);
+            schemaData[t] = res.length ? res[res.length - 1] : { columns: [], values: [] };
+          });
+        } finally { skillDb.close(); }
+        skillTasks.forEach(t => {
+          if (!t.ref) return;
+          try { expected[t.id] = runQuery(t.ref, t); }
+          catch (e) {
+            console.error("skill expected failed", t.id, e);
+            expected[t.id] = { columns: [], values: [] };
+          }
+        });
+      }
 
       lessons.forEach(l => {
         const scratch = l.scratch || l.n === 8;

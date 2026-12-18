@@ -1,5 +1,7 @@
 name: Publish standalone study site
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +34,7 @@ jobs:
           for f in index.html practice.css practice.js worker.js data.sql; do
             install -m 0644 "release-overlay/sql/block5/$f" "_study/sql/block5/$f"
           done
-          for f in index.html pg/index.html skills/index.html skills/bank.js skills/engine.js skills/skills.js skills/skills.css skills/route-map.js; do
+          for f in index.html skills-inline.js pg/index.html; do
             install -D -m 0644 "release-overlay/sql/$f" "_study/sql/$f"
           done
           for f in index.html route-v1.js; do
