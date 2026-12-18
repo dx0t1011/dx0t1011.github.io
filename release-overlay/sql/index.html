@@ -572,12 +572,15 @@
     prompt.innerHTML = task.prompt;
     body.appendChild(prompt);
     const skills = window.SQLSkillBridges;
-    for (const bridge of skills?.items(task.id)||[]) {
-      const note = el("p","note");
-      const a = el("a","", "Потренировать отдельно: " + bridge.label);
-      a.href = skills.href("skills/",task.block,bridge.key);
-      note.append(a);
-      body.appendChild(note);
+    const bridgeItems = skills?.items(task.id) || [];
+    if (bridgeItems.length) {
+      const bridgeRow = el("div", "row");
+      for (const bridge of bridgeItems) {
+        const a = el("a", "navlink", "Потренировать отдельно: " + bridge.label);
+        a.href = skills.href("skills/", task.block, bridge.key);
+        bridgeRow.appendChild(a);
+      }
+      body.appendChild(bridgeRow);
     }
 
 
