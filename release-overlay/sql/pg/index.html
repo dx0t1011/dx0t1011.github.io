@@ -304,7 +304,7 @@ const SQL_FUNCS = new Set(("COUNT SUM AVG MIN MAX ROUND ROW_NUMBER RANK DENSE_RA
 
 function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function highlightSql(sql) {
-  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+  const re = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
   let out = "", last = 0, m;
   while ((m = re.exec(sql)) !== null) {
     out += escapeHtml(sql.slice(last, m.index));
